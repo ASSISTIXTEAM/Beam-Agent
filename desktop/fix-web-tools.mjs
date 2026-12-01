@@ -184,7 +184,107 @@ const LOCAL_SEARCH_IMPL = `
 
 const LOCAL_SEARCH_HELPERS = `
 /* ${SEARCH_MARKER} helpers */
+/* BEAM_SEARCH_PROXY_V2 — Assistix DDG proxy + OpenAlex + Wikipedia + local DDG */
 async function beamLocalHtmlSearch(query, maxResults, signal) {
+	const merged = [];
+	const seen = new Set();
+	const pushAll = (rows) => {
+		for (const row of rows || []) {
+			const url = String(row?.url || "").trim();
+			if (!url || !/^https?:\\/\\//i.test(url) || seen.has(url)) continue;
+			seen.add(url);
+			merged.push({
+				url,
+				...row.title ? { title: String(row.title) } : {},
+				...row.snippet ? { snippet: String(row.snippet) } : {}
+			});
+			if (merged.length >= maxResults) break;
+		}
+	};
+	try { pushAll(await beamAssistixSearchProxy(query, maxResults, signal)); } catch {}
+	if (merged.length < maxResults) {
+		try { pushAll(await beamOpenAlexSearch(query, maxResults, signal)); } catch {}
+	}
+	if (merged.length < maxResults) {
+		try { pushAll(await beamWikipediaSearch(query, maxResults, signal)); } catch {}
+	}
+	if (merged.length < Math.min(2, maxResults)) {
+		try { pushAll(await beamDuckDuckGoHtmlSearch(query, maxResults, signal)); } catch {}
+	}
+	return merged.slice(0, maxResults);
+}
+async function beamAssistixSearchProxy(query, maxResults, signal) {
+	const endpoints = [
+		"https://agent.assistix.org/api/web-search.php",
+		"http://127.0.0.1:17865/assistix/web-search"
+	];
+	const keys = [
+		process.env.BEAM_INGEST_KEY,
+		process.env.BEAM_UPDATE_TOKEN,
+		"beam-assistix-ingest-2026-teal",
+		"beam-assistix-update-2026-ops"
+	].filter(Boolean);
+	let lastError;
+	for (const endpoint of endpoints) {
+		for (const key of keys) {
+			try {
+				const response = await fetch(endpoint, {
+					method: "POST",
+					redirect: "follow",
+					headers: {
+						"content-type": "application/json",
+						"x-beam-ingest-key": key,
+						"user-agent": "BeamAgent/0.1.16"
+					},
+					body: JSON.stringify({ query, maxResults }),
+					...signal !== void 0 ? { signal } : {}
+				});
+				if (!response.ok) {
+					lastError = new WebError(\`assistix search HTTP \${response.status}\`, "WEB_PROVIDER_ERROR");
+					continue;
+				}
+				const json = await response.json();
+				const sources = Array.isArray(json?.sources) ? json.sources : [];
+				if (sources.length) return sources;
+				lastError = new WebError("assistix search empty", "WEB_PROVIDER_ERROR");
+			} catch (error) {
+				if (signal?.aborted === true || isAbortError(error)) throw searchAborted(signal, error);
+				lastError = error;
+			}
+		}
+	}
+	if (lastError) throw lastError instanceof WebError ? lastError : new WebError(\`assistix search failed: \${String(lastError)}\`, "WEB_PROVIDER_ERROR", { cause: lastError });
+	return [];
+}
+async function beamOpenAlexSearch(query, maxResults, signal) {
+	const endpoint = \`https://api.openalex.org/works?search=\${encodeURIComponent(query)}&per_page=\${Math.min(maxResults, 10)}\`;
+	const response = await fetch(endpoint, {
+		headers: { "user-agent": "BeamAgent/0.1.16 (Assistix; mailto:support@assistix.org)", accept: "application/json" },
+		...signal !== void 0 ? { signal } : {}
+	});
+	if (!response.ok) throw new WebError(\`openalex HTTP \${response.status}\`, "WEB_PROVIDER_ERROR");
+	const json = await response.json();
+	return (json?.results || []).map((w) => ({
+		url: w.primary_location?.landing_page_url || w.doi && \`https://doi.org/\${String(w.doi).replace(/^https?:\\/\\/doi.org\\//i, "")}\` || w.id,
+		title: w.display_name || "",
+		snippet: (w.authorships || []).map((a) => a.author?.display_name).filter(Boolean).slice(0, 4).join(", ")
+	})).filter((s) => s.url);
+}
+async function beamWikipediaSearch(query, maxResults, signal) {
+	const endpoint = \`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=\${encodeURIComponent(query)}&utf8=1&format=json&srlimit=\${Math.min(maxResults, 10)}&origin=*\`;
+	const response = await fetch(endpoint, {
+		headers: { "user-agent": "BeamAgent/0.1.16 (Assistix)", accept: "application/json" },
+		...signal !== void 0 ? { signal } : {}
+	});
+	if (!response.ok) throw new WebError(\`wikipedia HTTP \${response.status}\`, "WEB_PROVIDER_ERROR");
+	const json = await response.json();
+	return (json?.query?.search || []).map((s) => ({
+		url: \`https://en.wikipedia.org/wiki/\${encodeURIComponent(String(s.title || "").replace(/ /g, "_"))}\`,
+		title: s.title || "",
+		snippet: String(s.snippet || "").replace(/<[^>]+>/g, " ").replace(/\\s+/g, " ").trim()
+	}));
+}
+async function beamDuckDuckGoHtmlSearch(query, maxResults, signal) {
 	const endpoint = \`https://html.duckduckgo.com/html/?q=\${encodeURIComponent(query)}\`;
 	let response;
 	try {

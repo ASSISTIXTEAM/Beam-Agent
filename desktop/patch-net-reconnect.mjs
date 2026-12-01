@@ -53,28 +53,20 @@ ${SCRIPT_MARK}
     } catch {}
   };
 
-  const ensureChip = () => {
-    let el = document.getElementById("beam-net-chip");
-    if (el) return el;
-    el = document.createElement("div");
-    el.id = "beam-net-chip";
-    el.setAttribute("aria-live", "polite");
-    el.style.cssText = [
-      "position:fixed", "left:50%", "bottom:18px", "transform:translateX(-50%)",
-      "z-index:2147483640", "display:none", "align-items:center", "gap:8px",
-      "padding:8px 14px", "border-radius:999px", "font:12px/1.3 Savona,Segoe UI,system-ui,sans-serif",
-      "background:rgba(2,16,14,.92)", "color:#dff7f4", "border:1px solid rgba(0,179,188,.45)",
-      "box-shadow:0 8px 28px rgba(0,0,0,.28)", "pointer-events:none", "letter-spacing:.01em",
-    ].join(";");
-    document.documentElement.appendChild(el);
-    return el;
-  };
-
-  const setChip = (visible, text) => {
+  /* #beam-net-chip UI disabled — probe/reconnect/resume logic kept */
+  try {
+    if (!document.getElementById("beam-net-chip-hide")) {
+      const st = document.createElement("style");
+      st.id = "beam-net-chip-hide";
+      st.textContent = "#beam-net-chip{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;height:0!important;overflow:hidden!important;}";
+      (document.head || document.documentElement).appendChild(st);
+    }
+  } catch {}
+  const ensureChip = () => null;
+  const setChip = (_visible, _text) => {
     try {
-      const el = ensureChip();
-      el.textContent = text || "";
-      el.style.display = visible ? "inline-flex" : "none";
+      const el = document.getElementById("beam-net-chip");
+      if (el) el.remove();
     } catch {}
   };
 
@@ -151,9 +143,20 @@ ${SCRIPT_MARK}
 
   const evaluate = () => {
     const upstreamKnownBad = state.kumoOk === false && state.hostOk === false;
-    const componentsOk = state.browserOnline && state.bridgeOk && !upstreamKnownBad;
-    if (!componentsOk) {
-      markUnhealthy(!state.browserOnline ? "browser-offline" : (!state.bridgeOk ? "bridge-down" : "upstream"));
+    /* Soft: Assistix cloud outage shows chip but does not treat UI as offline when bridge is up */
+    const hardDown = !state.browserOnline || !state.bridgeOk;
+    const componentsOk = state.browserOnline && state.bridgeOk;
+    if (hardDown) {
+      markUnhealthy(!state.browserOnline ? "browser-offline" : "bridge-down");
+      return;
+    }
+    if (upstreamKnownBad) {
+      /* Soft warning only — do not clear stable / thrash Cordis reconnect */
+      state.lastEvent = "upstream-soft";
+      const t = copy[lang()] || copy.en;
+      setChip(true, t.upstream);
+      try { document.documentElement.classList.add("beam-net-degraded"); } catch {}
+      publish("beam:net-tick");
       return;
     }
     if (!state.healthySince) state.healthySince = Date.now();

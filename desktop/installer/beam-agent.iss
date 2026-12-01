@@ -2,7 +2,7 @@
 ; SourceDir / OutDir / IconFile can be overridden via ISCC /D flags (packager uses short SUBST paths).
 #define MyAppName "Beam Agent"
 #ifndef MyAppVersion
-  #define MyAppVersion "0.1.8"
+  #define MyAppVersion "0.1.18"
 #endif
 #define MyAppPublisher "ASSISTIX"
 #define MyAppURL "https://agent.assistix.org/download/"
@@ -14,7 +14,8 @@
   #define OutDir "..\..\dist\installers"
 #endif
 #ifndef IconFile
-  #define IconFile "..\..\dist\Beam-Agent\resources\app.ico"
+  ; Forward slashes — ISPP treats \r \n \t as escapes inside #define strings
+  #define IconFile "..\..\dist\Beam-Agent/resources/app.ico"
 #endif
 
 [Setup]
@@ -34,8 +35,9 @@ OutputDir={#OutDir}
 OutputBaseFilename=Beam-Agent-{#MyAppVersion}-Setup
 SetupIconFile={#IconFile}
 UninstallDisplayIcon={app}\resources\app.ico
-Compression=lzma2/normal
-SolidCompression=yes
+; Zip: lzma solid/fast was OOM-killed with ~2–3GB free (Figma/Chrome). Zip keeps RAM low.
+Compression=zip
+SolidCompression=no
 WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -47,6 +49,7 @@ VersionInfoDescription=Beam Agent Setup
 VersionInfoProductName=Beam Agent
 VersionInfoProductVersion={#MyAppVersion}.0
 InfoBeforeFile=info-before.txt
+LicenseFile=LICENSE.txt
 
 [Languages]
 Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"

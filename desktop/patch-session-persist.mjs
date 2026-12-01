@@ -111,32 +111,67 @@ async function refreshAssistixAccessToken(refreshToken) {
 }
 
 async function ensureSessionFresh(state) {
-  if (!state || !isRealAssistixSession(state.session)) return state
+  if (!state) return state
+  if (!isRealAssistixSession(state.session)) {
+    try {
+      const store = readTokenStore()
+      const id = Number(store.id_user_id || 0) || 0
+      const email = String(store.email || '').trim().toLowerCase()
+      const access = store.access_token || null
+      const refresh = store.refresh_token || null
+      if (!(state.logoutEpoch) && id > 0 && email.includes('@') && email !== 'user@assistix.org' && (access || refresh)) {
+        state.session = {
+          id: crypto.randomUUID(),
+          id_user_id: id,
+          email,
+          name: email.split('@')[0],
+          display_name: email.split('@')[0],
+          provider: 'assistix-id',
+          token: access || null,
+          access_token: access || null,
+          refresh_token: refresh || null,
+          at: store.updatedAt || new Date().toISOString(),
+          from_token_store: true,
+        }
+        saveState(state)
+        bridgeLog('session_rehydrate_from_tokens id=' + id)
+      }
+    } catch {}
+  }
+  if (!isRealAssistixSession(state.session)) return state
   const session = state.session
   const store = readTokenStore()
   const access = session.token || session.access_token || store.access_token || null
   const refresh = session.refresh_token || store.refresh_token || null
+  if (access && !session.token) {
+    session.token = access
+    session.access_token = access
+  }
+  if (refresh && !session.refresh_token) session.refresh_token = refresh
   const expMs = jwtExpMs(access)
   const skew = 6 * 60 * 60 * 1000 // refresh 6h before expiry
-  const stillValid = !expMs || expMs - Date.now() > skew
+  const stillValid = access && (!expMs || expMs - Date.now() > skew)
   if (stillValid) {
-    if (access && !session.token) session.token = access
     persistSessionTokens(session)
     return state
   }
   if (!refresh) {
     // No refresh token: keep local session for long TTL (do not drop casually)
-    const at = Date.parse(session.at || 0) || 0
+    const at = Date.parse(session.at || store.updatedAt || 0) || 0
     if (!at || Date.now() - at < SESSION_TTL_MS) {
       bridgeLog('session_keep_without_refresh id=' + session.id_user_id)
+      persistSessionTokens(session)
       return state
     }
+    bridgeLog('session_ttl_expired_without_refresh; keeping local until explicit logout id=' + session.id_user_id)
+    persistSessionTokens(session)
     return state
   }
   try {
     const next = await refreshAssistixAccessToken(refresh)
     if (!next?.access_token) {
       bridgeLog('session_refresh_miss; keeping local session')
+      persistSessionTokens(session)
       return state
     }
     session.token = next.access_token
@@ -157,6 +192,7 @@ async function ensureSessionFresh(state) {
     bridgeLog('session_refresh_ok id=' + session.id_user_id)
   } catch (e) {
     bridgeLog('session_refresh_error: ' + String(e?.message || e) + '; keeping local session')
+    persistSessionTokens(session)
   }
   return state
 }

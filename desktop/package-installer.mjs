@@ -44,9 +44,10 @@ function copyRecursive(src, dest, { excludes = [] } = {}) {
 
 function robocopy(src, dest) {
   // Mirror app tree efficiently on Windows; /MIR keeps dist app coherent with runtime.
+  // Higher retries: AV / indexer can briefly lock coolicons assets during pack.
   const r = spawnSync(
     'robocopy',
-    [src, dest, '/MIR', '/R:1', '/W:1', '/NFL', '/NDL', '/NJH', '/NJS', '/NP', '/XD', 'node_modules\\.cache'],
+    [src, dest, '/MIR', '/R:8', '/W:2', '/NFL', '/NDL', '/NJH', '/NJS', '/NP', '/XD', 'node_modules\\.cache'],
     { encoding: 'utf8', windowsHide: true },
   )
   // robocopy exit codes 0–7 are success
@@ -80,8 +81,8 @@ function stripEnvFiles(dir) {
   return n
 }
 
-const INSTALLER_VERSION = '0.1.8'
-const INSTALLER_EXE = 'Beam-Agent-0.1.8-Setup.exe'
+const INSTALLER_VERSION = '0.1.18'
+const INSTALLER_EXE = 'Beam-Agent-0.1.18-Setup.exe'
 const UPDATE_FEED_URL = 'https://agent.assistix.org/download/'
 const APP_UPDATE_YML_SRC = path.join(ROOT, 'desktop', 'installer', 'app-update.yml')
 
@@ -200,64 +201,37 @@ function writeTesterReadme() {
   const text = `# Beam Agent — Early Alpha (Windows)
 
 **Version:** \`${INSTALLER_VERSION}\`  
-Installer: \`${INSTALLER_EXE}\`
+Installer: \`${INSTALLER_EXE}\`  
+Publisher: **ASSISTIX** · Authorized testers only
 
-## Install (fresh PC)
+## Install
 
-1. Run \`${INSTALLER_EXE}\` (no admin required — installs under \`%LOCALAPPDATA%\\Programs\\Beam-Agent\`).
-2. Optional: enable the desktop shortcut.
-3. Finish and launch, or start **Beam Agent (Early Alpha)** from the Start menu.
-
-Silent launch: Start menu / shortcut opens \`Start Beam Agent.vbs\` — no console window. Chrome uses \`beam-app://\`; splash is minimal/faster.
+1. Run \`${INSTALLER_EXE}\` (no admin required).
+2. Accept the license agreement (use-only; no redistribution or reverse engineering).
+3. Optional: create a desktop shortcut.
+4. Finish, then launch **Beam Agent** from the Start menu.
 
 ## First launch
 
-1. The local bridge starts on \`127.0.0.1:17865\` (bundled Node).
-2. Sign in with **ASSISTIX ID** when prompted (browser OAuth or email/password — no stub \`user@assistix.org\`).
-3. Create a **project by name** from the sidebar (projects are isolated), then start a chat.
-4. Models: weekly quotas **Tide 100K** / **Flare 50K** / **Pine 10K** via local bridge → Kumorouter (unified with server). Soft-block + Auto fallthrough when Tide is exhausted. No manual API keys for core chat.
+1. Sign in with **ASSISTIX ID** when prompted.
+2. Create a project and start chatting.
+3. No API secrets are bundled — access is via ASSISTIX ID at runtime.
 
-Data home: \`%USERPROFILE%\\.beam\` (Electron userData: \`%USERPROFILE%\\.beam\\electron-userdata\`).
+App data is stored locally on this computer.
 
-## What's bundled (0.1.8)
+## Notes
 
-- Electron app (\`Beam Agent.exe\`) + patched frontend (Beam brand colors, ASSISTIX ID login restyle)
-- **Login:** browser OAuth + email/password against id.assistix.org; stub Assistix User removed; logout returns to gate
-- Local Assistix bridge (Tide / Flare / Pine + ASSISTIX OAuth ready)
-- Bundled Node runtime under \`resources\\runtime\\...\`
-- Silent launchers (\`Start Beam Agent.vbs\`, \`start-bridge-hidden.vbs\`)
-- **Limits:** Tide 100K / Flare 50K / Pine 10K weekly defaults (unified), admin edit + unlimited, honest provider charge, Auto fallthrough, real-time gauges
-- **Settings nav:** Настройки / Профиль / Лимиты / О приложении (duocolor icons); Updates + Network inside About; critical-update UX
-- **Boot:** permanent \`dsh.profile.bundles\` + \`dsh.bundle\` fix (no connection/webServer crash)
-- Also: \`.beam\` home / MISSING_CREDENTIAL, projects isolation, web tools, DSML→tools, output auto-continue, stability tray
-
-**Not** bundled as secrets: no packaged \`.env\`, no \`BEAM_BASE_URL\` written into \`~/.beam/.env\`. Login/OAuth at runtime only.
-
-## Optional external deps
-
-- **LibreOffice** (system install) can improve \`.docx\` preview quality. Core chat/agent works without it; a LibreOffice kit may already ship inside the app for basic preview.
-
-## Updates
-
-Packaged builds read \`resources\\app-update.yml\` and poll:
-
-- Feed: \`${UPDATE_FEED_URL}nightly.yml\` (channel \`nightly\`, version scheme \`${INSTALLER_VERSION}\`)
-- Also published: \`${UPDATE_FEED_URL}latest.yml\`
-- Download page: \`${UPDATE_FEED_URL}\`
-
-In-app: **Проверить обновления… / Check for Updates…** → download → install & restart (Inno Setup silent upgrade).
-
-## Code signing
-
-If \`BEAM_SIGN_PFX\` / \`BEAM_SIGN_THUMBPRINT\` is set during packaging, Setup.exe is Authenticode-signed. See \`desktop/installer/CODE-SIGNING.md\`.
-
-## Alpha gaps (known)
-
-- Treat as Early Alpha: expect rough edges; report issues with repro steps.
+- **LibreOffice** (optional, system install) may improve document preview (\`.docx\`). The app works without it.
+- In-app updates: **Check for Updates…** / **Проверить обновления…**
+- Public download page: \`${UPDATE_FEED_URL}\`
 
 ## Uninstall
 
-Use **Удалить Beam Agent** in the Start menu group, or Windows Apps & features. User data in \`%USERPROFILE%\\.beam\` is kept unless you delete it manually.
+Use **Удалить Beam Agent** in the Start menu, or Windows Apps & features. Local app data is kept unless you delete it manually.
+
+## License
+
+By installing you agree to the EULA shown by the installer: use only; no redistribution, reverse engineering, or disclosure of confidential/technical product details. ASSISTIX retains all rights.
 `
   fs.mkdirSync(OUT_DIR, { recursive: true })
   fs.writeFileSync(README_OUT, text)
@@ -339,20 +313,25 @@ if (fs.existsSync(BRIDGE_SRC)) {
 }
 
 // Critical boot/runtime + product UX patches — must survive runtime→dist sync.
+// NOTE: Do NOT re-run foot/icon "harden" / failsafe / guide-fill rewriters here —
+// they smash coolicons + blank the sidebar. Foot blanking is handled by a minimal
+// :has(#beam-side-limits .bsl-profile) CSS gate already in the canonical frontend.
 for (const name of [
   'patch-runtime-version-soft.mjs',
   'patch-boot-ipc-host-only.mjs',
   'patch-boot-ready-cap.mjs',
   'beam-splash-redesign.mjs',
-  // 0.1.8 product surface (idempotent)
+  // 0.1.11 product surface (idempotent) — durable session + non-foot UX
   'patch-settings-profile-limits.mjs',
   'patch-quotas-ux-clarity.mjs',
   'patch-settings-nav-extras.mjs',
+  'patch-015-limits-about-errors.mjs',
   'patch-locale-updates.mjs',
-  'patch-sidebar-profile-foot.mjs',
   'patch-logout-sticky.mjs',
   'patch-locale-strict.mjs',
+  'patch-session-persist.mjs',
   'patch-iron-auth-gate.mjs',
+  'patch-sidebar-profile-foot.mjs',
 ]) {
   const script = path.join(ROOT, 'desktop', name)
   if (!fs.existsSync(script)) continue
@@ -361,6 +340,38 @@ for (const name of [
   if (r.stdout) process.stdout.write(r.stdout)
   if (r.stderr) process.stderr.write(r.stderr)
   if (r.status !== 0) console.warn(' ', name, 'exited', r.status)
+}
+
+// 0.1.15 Limits rings + TurnError actions (Python heal handles destructured-param replace).
+{
+  const fixLimits = path.join(ROOT, 'desktop', '_fix015_limits_turnerror.mjs')
+  if (fs.existsSync(fixLimits)) {
+    console.log('→ Applying _fix015_limits_turnerror.mjs')
+    const r = spawnSync(process.execPath, [fixLimits], { cwd: ROOT, encoding: 'utf8', windowsHide: true })
+    if (r.stdout) process.stdout.write(r.stdout)
+    if (r.stderr) process.stderr.write(r.stderr)
+  }
+  const heal = path.join(ROOT, 'desktop', '_heal015_turnerror.py')
+  if (fs.existsSync(heal)) {
+    console.log('→ Applying _heal015_turnerror.py')
+    const r = spawnSync('python', [heal], { cwd: ROOT, encoding: 'utf8', windowsHide: true })
+    if (r.stdout) process.stdout.write(r.stdout)
+    if (r.stderr) process.stderr.write(r.stderr)
+    if (r.status !== 0) console.warn('  _heal015_turnerror.py exited', r.status)
+  }
+}
+
+// 0.1.18: bridgeSystemPrefix harden + Pine connect/retry; ghost Sign-in a11y hide; e2e model prefs.
+// 0.1.17: Assistix web-search proxy + OpenAlex/Wikipedia fallbacks; research/materials → DOCX/PDF/PPTX (write_document).
+{
+  const fixSearch = path.join(ROOT, 'desktop', '_fix_web_search_proxy.mjs')
+  if (fs.existsSync(fixSearch)) {
+    console.log('→ Applying _fix_web_search_proxy.mjs (web_search Assistix proxy)')
+    const r = spawnSync(process.execPath, [fixSearch], { cwd: ROOT, encoding: 'utf8', windowsHide: true })
+    if (r.stdout) process.stdout.write(r.stdout)
+    if (r.stderr) process.stderr.write(r.stderr)
+    if (r.status !== 0) console.warn('  _fix_web_search_proxy.mjs exited', r.status)
+  }
 }
 
 // Ship Assistix public update feed config inside the packaged app.
@@ -374,6 +385,41 @@ for (const name of [
   } else {
     console.warn('→ missing', APP_UPDATE_YML_SRC)
   }
+}
+
+// Re-assert canonical coolicons frontend + minimal foot :has() CSS after any pack patches.
+{
+  const snapDir = path.join(ROOT, 'desktop', '_good-frontend-snapshot')
+  const snapHtml = path.join(snapDir, 'index.html')
+  const snapCss = path.join(snapDir, 'beam-override.css')
+  if (fs.existsSync(snapHtml) && fs.existsSync(snapCss)) {
+    const fronts = [
+      path.join(DIST, 'resources', 'app', 'beam', 'node_modules', '@assistix', 'beam-web-frontend', 'dist'),
+      path.join(DIST, 'resources', 'app', 'beam', 'node_modules', '@deepseek-ai', 'dsh-web-frontend', 'dist'),
+      path.join(RUNTIME_APP, 'beam', 'node_modules', '@assistix', 'beam-web-frontend', 'dist'),
+      path.join(RUNTIME_APP, 'beam', 'node_modules', '@deepseek-ai', 'dsh-web-frontend', 'dist'),
+    ]
+    for (const dest of fronts) {
+      if (!fs.existsSync(dest)) continue
+      fs.mkdirSync(path.join(dest, 'assets'), { recursive: true })
+      fs.copyFileSync(snapHtml, path.join(dest, 'index.html'))
+      fs.copyFileSync(snapCss, path.join(dest, 'assets', 'beam-override.css'))
+    }
+    console.log('→ Restored canonical frontend from _good-frontend-snapshot (coolicons + foot :has() gate)')
+  } else {
+    console.warn('→ missing _good-frontend-snapshot; packing whatever is in dist')
+  }
+}
+
+// Re-install iron-auth + session persist + sidebar foot AFTER snapshot restore so durable session ships.
+for (const name of ['patch-iron-auth-gate.mjs', 'patch-session-persist.mjs', 'patch-sidebar-profile-foot.mjs']) {
+  const script = path.join(ROOT, 'desktop', name)
+  if (!fs.existsSync(script)) continue
+  console.log('→ Re-apply', name, '(post-snapshot)')
+  const r = spawnSync(process.execPath, [script], { cwd: ROOT, encoding: 'utf8', windowsHide: true })
+  if (r.stdout) process.stdout.write(r.stdout)
+  if (r.stderr) process.stderr.write(r.stderr)
+  if (r.status !== 0) console.warn(' ', name, 'exited', r.status)
 }
 
 console.log('→ Stripping any .env files from dist (no secrets in installer)')
@@ -539,7 +585,16 @@ const STAGE_OUT = path.join(STAGE, 'out')
 const isccLog = path.join(STAGE, 'iscc.log')
 
 console.log('→ Staging pack tree outside OneDrive →', STAGE_APP)
-fs.rmSync(STAGE, { recursive: true, force: true })
+for (let attempt = 0; attempt < 4; attempt++) {
+  try {
+    if (fs.existsSync(STAGE)) fs.rmSync(STAGE, { recursive: true, force: true, maxRetries: 5, retryDelay: 250 })
+    break
+  } catch (err) {
+    if (attempt === 3) throw err
+    spawnSync('cmd', ['/c', `rmdir /s /q "${STAGE}"`], { windowsHide: true, encoding: 'utf8' })
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000)
+  }
+}
 fs.mkdirSync(STAGE_APP, { recursive: true })
 fs.mkdirSync(STAGE_OUT, { recursive: true })
 robocopy(DIST, STAGE_APP)
@@ -547,8 +602,11 @@ robocopy(DIST, STAGE_APP)
 try {
   subst(SRC_DRIVE, STAGE_APP)
   subst(OUT_DRIVE, STAGE_OUT)
-  const icon = `${SRC_DRIVE}\\resources\\app.ico`
-  mustExist(icon)
+  // Forward slashes: ISCC/ISPP treats \r \n \t as escapes in /D values
+  // (B:\resources\... would become B:<CR>esources\... and fail SetupIconFile).
+  const iconFs = path.join(SRC_DRIVE + path.sep, 'resources', 'app.ico')
+  mustExist(iconFs)
+  const icon = `${SRC_DRIVE}/resources/app.ico`
   const args = [
     ISS,
     '/Q',

@@ -52,10 +52,12 @@ function ensureFootIcons(assetsDir) {
 
 const CSS_MARKER = "/* ===== BEAM sidebar profile foot ===== */";
 const CSS_BLOCK = `${CSS_MARKER}
-/* Hide native AccountMenu («Ещё» / More) — Beam foot owns profile + gear */
-[class*="settingsArea"] ._5Qcc8a_root,
-[class*="settingsArea"] button._5Qcc8a_trigger,
-[class*="settingsArea"] button[aria-haspopup="menu"] {
+/* Hide native AccountMenu ONLY when Beam foot profile is mounted — never blank void */
+body:has(#beam-side-limits .bsl-profile) [class*="settingsArea"] ._5Qcc8a_root,
+body:has(#beam-side-limits .bsl-profile) [class*="settingsArea"] button._5Qcc8a_trigger,
+body:has(#beam-side-limits .bsl-profile) [class*="settingsArea"] button[aria-haspopup="menu"],
+body:has(#beam-side-limits .bsl-profile:not(.is-guest)) [class*="settingsArea"] button[aria-label="Войти"],
+body:has(#beam-side-limits .bsl-profile:not(.is-guest)) [class*="settingsArea"] button[aria-label="Sign in"] {
   position: absolute !important;
   width: 1px !important;
   height: 1px !important;
@@ -65,15 +67,16 @@ const CSS_BLOCK = `${CSS_MARKER}
   clip: rect(0 0 0 0) !important;
   border: 0 !important;
   opacity: 0 !important;
+  visibility: hidden !important;
   pointer-events: none !important;
 }
 /* Collapse empty launcher chrome so rings sit cleanly above profile row */
-[class*="settingsArea"] [class*="triggerRow"] {
+body:has(#beam-side-limits .bsl-profile) [class*="settingsArea"] [class*="triggerRow"] {
   min-height: 0 !important;
   margin: 0 !important;
   gap: 4px !important;
 }
-[class*="settingsArea"] [class*="triggerRow"] > ._5Qcc8a_root {
+body:has(#beam-side-limits .bsl-profile) [class*="settingsArea"] [class*="triggerRow"] > ._5Qcc8a_root {
   flex: 0 !important;
   min-width: 0 !important;
   width: 0 !important;
@@ -954,6 +957,21 @@ function patchHtml(file) {
     return { exact, ring: exact, label, remaining: rem };
   };
 
+  const findSidebarRootSafe = () => {
+    try {
+      const via = typeof findSidebarRoot === "function" ? findSidebarRoot() : null;
+      if (via) return via;
+    } catch {}
+    const logo = document.querySelector('[class*="logoRow"]');
+    if (logo?.closest) {
+      const r = logo.closest('[class*="root"]');
+      if (r) return r;
+    }
+    const foot = document.querySelector('[class*="footArea"]');
+    if (foot?.closest) return foot.closest('[class*="root"]') || foot.parentElement;
+    return null;
+  };
+
   const findAccountMenuTrigger = () => {
     const area = document.querySelector('[class*="settingsArea"]');
     if (!area) return null;
@@ -968,19 +986,24 @@ function patchHtml(file) {
   const hideNativeMoreControl = () => {
     const root = findSidebarRoot();
     if (!root) return;
+    const signedFoot = !!document.querySelector("#beam-side-limits .bsl-profile:not(.is-guest)");
     for (const el of root.querySelectorAll("button, [role='button']")) {
       if (el.closest("#beam-side-limits,#beam-auth-gate,#beam-profile-modal,#beam-limits-modal")) continue;
       const label = (el.innerText || "").trim().replace(/\\s+/g, " ");
       const aria = (el.getAttribute("aria-label") || "").trim();
       const isMore = /^(Ещё|More|更多)$/i.test(label) || /^(Ещё|More|更多)$/i.test(aria);
+      const isGhostLogin = signedFoot && (/^(Войти|Sign in)$/i.test(label) || /^(Войти|Sign in)$/i.test(aria));
       const inFoot = !!el.closest('[class*="footArea"], [class*="settingsArea"]');
-      if (isMore && inFoot) {
+      if ((isMore || isGhostLogin) && inFoot) {
         el.setAttribute("data-beam-hidden-more", "1");
-        el.style.cssText = "position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;";
+        el.setAttribute("aria-hidden", "true");
+        el.setAttribute("tabindex", "-1");
+        el.style.cssText = "position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;";
         const host = el.closest("._5Qcc8a_root") || el.parentElement;
         if (host && host !== el) {
           host.setAttribute("data-beam-hidden-more", "1");
-          host.style.cssText = "position:absolute!important;width:0!important;height:0!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important;flex:0!important;min-width:0!important;";
+          host.setAttribute("aria-hidden", "true");
+          host.style.cssText = "position:absolute!important;width:0!important;height:0!important;overflow:hidden!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important;flex:0!important;min-width:0!important;";
         }
       }
     }
@@ -1284,10 +1307,10 @@ function patchHtml(file) {
   };
 
   const renderSide = (data) => {
-    const root = findSidebarRoot();
+    const root = findSidebarRootSafe() || findSidebarRoot();
     if (!root) return;
-    if (isBlockingModalOpen()) return;
-    if (isGateFormInteractive()) return;
+    // ALWAYS mount the foot — auth gate / dialogs must never leave a blank sidebar void.
+    // (Previously isBlockingModalOpen / isGateFormInteractive early-returned and hid the CTA.)
 
     hideNativeMoreControl();
 
@@ -1351,9 +1374,12 @@ function patchHtml(file) {
     const avInner = signed && user.avatar_url
       ? '<img src="'+String(user.avatar_url).replace(/"/g,'&quot;')+'" alt="">'
       : (signed ? String(user.display_name||user.name||user.email||'A').trim().slice(0,2).toUpperCase() : 'AX');
-    const name = signed ? (user.display_name || user.name || 'ASSISTIX') : tr.guest;
+    const name = signed
+      ? (user.display_name || user.name || 'ASSISTIX')
+      : (tr.login || tr.guest || (isRu() ? 'Войти' : 'Sign in'));
     const limitsLabel = (tr.limitsTitle || tr.usageWeek || tr.limits || "Limits").replace(/"/g, "&quot;");
-    const profile = '<button type="button" class="bsl-profile'+(signed ? '' : ' is-guest')+'" data-act="profile" aria-haspopup="dialog" aria-expanded="false" title="'+tr.profileTitle+'">'
+    const profileTitle = signed ? tr.profileTitle : (tr.gateBrowser || tr.login || tr.profileTitle);
+    const profile = '<button type="button" class="bsl-profile'+(signed ? '' : ' is-guest')+'" data-act="profile" aria-haspopup="dialog" aria-expanded="false" title="'+String(profileTitle).replace(/"/g,'&quot;')+'">'
       + '<div class="bsl-avatar'+(signed ? '' : ' is-guest')+'">'+avInner+'</div>'
       + '<div class="bsl-usercol"><div class="bsl-name">'+String(name).replace(/</g,"")+'</div></div>'
       + '</button>';

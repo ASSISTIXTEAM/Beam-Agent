@@ -3,6 +3,8 @@
   window.__beamIronGateInstalled = true;
   const BRIDGE = "http://127.0.0.1:17865";
   const GATE_ID = "beam-auth-gate";
+  const STICKY_KEY = "beam-iron-signed";
+  const STICKY_USER = "beam-iron-user";
 
   const beamLang = () => {
     try {
@@ -46,6 +48,32 @@
       errOpen: "Could not open sign-in: ",
       errBridge: "No connection to Beam Agent. Wait or relaunch.",
     };
+  };
+
+  const readSticky = () => {
+    try {
+      if (sessionStorage.getItem(STICKY_KEY) === "1") return true;
+      if (localStorage.getItem(STICKY_KEY) === "1") return true;
+    } catch {}
+    return !!window.__beamIronSignedIn;
+  };
+
+  const writeSticky = (signed, user) => {
+    try {
+      if (signed) {
+        sessionStorage.setItem(STICKY_KEY, "1");
+        localStorage.setItem(STICKY_KEY, "1");
+        if (user) localStorage.setItem(STICKY_USER, JSON.stringify({
+          id: user.id_user_id || user.id || null,
+          email: user.email || "",
+          name: user.name || user.display_name || "",
+        }));
+      } else {
+        sessionStorage.removeItem(STICKY_KEY);
+        localStorage.removeItem(STICKY_KEY);
+        localStorage.removeItem(STICKY_USER);
+      }
+    } catch {}
   };
 
   const paintGate = (gate, force) => {
@@ -110,6 +138,7 @@
     document.documentElement.classList.remove("beam-auth-locked");
     document.documentElement.style.overflow = "";
     window.__beamIronSignedIn = true;
+    setErr("");
   };
 
   const lock = () => {
@@ -165,19 +194,97 @@
   };
 
   let busy = false;
+  let consecutiveFails = 0;
+  let everConfirmed = readSticky();
+
+  const applySigned = (user) => {
+    consecutiveFails = 0;
+    everConfirmed = true;
+    writeSticky(true, user || null);
+    unlock();
+  };
+
+  const applySignedOut = () => {
+    consecutiveFails = 0;
+    everConfirmed = false;
+    writeSticky(false);
+    lock();
+  };
+
+  /** Survive host/bridge blips: never force re-login while sticky or last known signed-in. */
+  const keepAliveOnBlip = () => {
+    consecutiveFails += 1;
+    if (everConfirmed || readSticky() || window.__beamIronSignedIn) {
+      unlock();
+      return true;
+    }
+    // Prefer main injector sticky status when present
+    try {
+      const st = window.__beamAssistixStatus;
+      if (st && st.signedIn && st.user) {
+        applySigned(st.user);
+        return true;
+      }
+      if (st && st.bridgeDown && (st.user || readSticky())) {
+        unlock();
+        return true;
+      }
+    } catch {}
+    // First-boot / never signed: wait through a few misses before showing gate + soft error
+    if (consecutiveFails < 4) return true;
+    lock();
+    if (consecutiveFails >= 8) setErr(copy().errBridge);
+    return false;
+  };
+
   const poll = async () => {
     if (busy) return;
     busy = true;
     try {
       const gate = document.getElementById(GATE_ID);
       if (gate && !gate.hidden && gate.dataset.lang !== beamLang()) paintGate(gate, true);
-      const r = await fetch(BRIDGE + "/assistix/me", { cache: "no-store" });
-      const j = await r.json();
-      if (j && j.signedIn && j.user) unlock();
-      else lock();
+
+      // Honor main injector status when it already restored a session (reload / reconnect).
+      try {
+        const st = window.__beamAssistixStatus;
+        if (st && st.signedIn && st.user) {
+          applySigned(st.user);
+          return;
+        }
+        if (st && st.bridgeDown && (everConfirmed || readSticky() || window.__beamIronSignedIn)) {
+          unlock();
+          return;
+        }
+        // Authoritative signed-out from hydrated injector — only if not mid-blip
+        if (st && st.__beamAuthHydrated !== false && st.signedIn === false && !st.bridgeDown && !st.authWaiting) {
+          // Don't trust empty status before first hydrate; iron polls bridge itself below.
+        }
+      } catch {}
+
+      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 3500) : null;
+      let r;
+      try {
+        r = await fetch(BRIDGE + "/assistix/me", {
+          cache: "no-store",
+          signal: ctrl ? ctrl.signal : undefined,
+        });
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+      if (!r || !r.ok) {
+        keepAliveOnBlip();
+        return;
+      }
+      const j = await r.json().catch(() => null);
+      if (!j) {
+        keepAliveOnBlip();
+        return;
+      }
+      if (j.signedIn && j.user) applySigned(j.user);
+      else applySignedOut();
     } catch (e) {
-      lock();
-      setErr(copy().errBridge);
+      keepAliveOnBlip();
     } finally {
       busy = false;
     }
@@ -194,12 +301,45 @@
   }
 
   const arm = () => {
-    lock();
-    poll();
-    setInterval(poll, 1500);
-    window.addEventListener("focus", poll);
+    // Optimistic keep-alive: if we were signed in last session, don't flash the gate
+    // before the first successful /assistix/me (bridge may still be starting).
+    if (readSticky()) {
+      window.__beamIronSignedIn = true;
+      const gate = document.getElementById(GATE_ID);
+      if (gate) {
+        gate.hidden = true;
+        gate.setAttribute("hidden", "");
+      }
+      document.documentElement.classList.remove("beam-auth-locked");
+    }
+    let firstPollDone = false;
+    const safePoll = async () => {
+      await poll();
+      firstPollDone = true;
+    };
+    safePoll();
+    setInterval(safePoll, 2000);
+    window.addEventListener("focus", () => {
+      if (firstPollDone) safePoll();
+    });
+    window.addEventListener("online", () => safePoll());
+    window.addEventListener("beam:assistix-updated", () => {
+      try {
+        const st = window.__beamAssistixStatus;
+        if (st && st.signedIn && st.user) applySigned(st.user);
+        else if (st && st.bridgeDown && (everConfirmed || readSticky())) unlock();
+      } catch {}
+    });
     new MutationObserver(() => {
-      if (window.__beamIronSignedIn) return;
+      if (!firstPollDone) return;
+      if (window.__beamIronSignedIn || readSticky()) {
+        const gate = document.getElementById(GATE_ID);
+        if (gate && !gate.hidden) {
+          // Main injector may have painted gate; if we believe signed-in, hide it again.
+          unlock();
+        }
+        return;
+      }
       const gate = document.getElementById(GATE_ID);
       if (!gate || gate.hidden) lock();
       else if (gate.dataset.lang !== beamLang()) paintGate(gate, true);

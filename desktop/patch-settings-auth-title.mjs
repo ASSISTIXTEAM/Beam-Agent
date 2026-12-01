@@ -1,9 +1,9 @@
 /**
  * Settings UX fixes:
- * 1) Profile/Account section uses ASSISTIX ID session (dense Settings rows)
+ * 1) Profile/Account: left-aligned identity + rich account actions — no dump, no limits teaser
  * 2) Modal nav title follows left-nav selection (General→Settings, Profile, Limits, Voice)
  *
- * Applies to runtime + dist @assistix trees + web frontend injectors.
+ * Applies to runtime + dist @assistix trees + web frontend injectors + snapshot.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -16,14 +16,30 @@ const TREES = [
 const WEBS = [
   path.join(ROOT, "runtime/app/beam/node_modules/@assistix/beam-web-frontend/dist"),
   path.join(ROOT, "dist/Beam-Agent/resources/app/beam/node_modules/@assistix/beam-web-frontend/dist"),
+  path.join(ROOT, "desktop/_good-frontend-snapshot"),
 ];
 
 const ACCOUNT_MARKER = "/* beam-assistix-account-panel */";
 const RICH_MARKER = "data-beam-assistix-profile-rich";
+const SIMPLE_MARKER = "data-beam-assistix-profile-simple";
 const TITLE_MARKER = "/* beam-settings-dynamic-title */";
 const HTML_STATUS_MARKER = "/* beam-assistix-status-publish */";
 const HTML_LOGIN_MARKER = "/* beam-assistix-login-event */";
-const PROFILE_CSS_MARKER = "/* ===== BEAM settings profile dense ===== */";
+const PROFILE_CSS_MARKER = "/* ===== BEAM settings profile simple ===== */";
+const PROFILE_CSS_MARKER_LEGACY = "/* ===== BEAM settings profile dense ===== */";
+const DUMP_MARKERS = ["Session device", "Last sign-in", "Persists on this device", "denseRow(", "Статус email"];
+const PROFILE_LIMITS_MARKERS = ["Weekly quotas", "Лимиты недели", "openLimitsSection", "quotasTeaser"];
+const COOL_ROUND = path.join(ROOT, "desktop/_coolicons_svg/package/duocolor/round");
+
+function coolIconInner(name) {
+  const p = path.join(COOL_ROUND, `${name}.svg`);
+  const raw = fs.readFileSync(p, "utf8");
+  return raw
+    .replace(/<\?xml[^>]*>/i, "")
+    .replace(/<svg[^>]*>/i, "")
+    .replace(/<\/svg>/i, "")
+    .trim();
+}
 
 function buildAssistixHook() {
   return `const signedIn = state?.status === "credential-stored";
@@ -35,6 +51,7 @@ function buildAssistixHook() {
 					return null;
 				}
 			});
+			const [assistixFlash, setAssistixFlash] = (0, react.useState)("");
 			(0, react.useEffect)(() => {
 				const sync = () => {
 					try {
@@ -43,17 +60,38 @@ function buildAssistixHook() {
 				};
 				sync();
 				window.addEventListener("beam:assistix-updated", sync);
-				window.addEventListener("beam:limits-updated", sync);
 				return () => {
 					window.removeEventListener("beam:assistix-updated", sync);
-					window.removeEventListener("beam:limits-updated", sync);
 				};
 			}, []);
+			(0, react.useEffect)(() => {
+				if (!assistixFlash) return;
+				const t = setTimeout(() => setAssistixFlash(""), 1600);
+				return () => clearTimeout(t);
+			}, [assistixFlash]);
 			const assistixUser = assistixSnap?.signedIn && assistixSnap?.user ? assistixSnap.user : null;
 			const assistixSigned = !!assistixUser;
 			const openAssistixLogin = () => {
 				try {
 					window.dispatchEvent(new CustomEvent("beam:assistix-login"));
+				} catch {}
+			};
+			const copyAssistixText = async (value, okLabel) => {
+				const text = String(value || "").trim();
+				if (!text) return;
+				try {
+					if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
+					else {
+						const ta = document.createElement("textarea");
+						ta.value = text;
+						ta.style.position = "fixed";
+						ta.style.opacity = "0";
+						document.body.appendChild(ta);
+						ta.select();
+						document.execCommand("copy");
+						ta.remove();
+					}
+					setAssistixFlash(okLabel || "OK");
 				} catch {}
 			};
 			const refreshAssistix = async () => {
@@ -68,6 +106,7 @@ function buildAssistixHook() {
 						window.dispatchEvent(new CustomEvent("beam:assistix-updated"));
 					}
 					try { window.dispatchEvent(new CustomEvent("beam:refresh-limits")); } catch {}
+					setAssistixFlash("");
 				} catch {}
 				setBusy(false);
 			};
@@ -84,16 +123,19 @@ function buildAssistixHook() {
 				} catch {}
 				setBusy(false);
 			};
-			const openLimitsSection = () => {
+			const switchAssistixAccount = async () => {
+				setBusy(true);
 				try {
-					if (window.__beamSettingsNav?.openSection) {
-						window.__beamSettingsNav.openSection("limits");
-						return;
-					}
+					await fetch("http://127.0.0.1:17865/assistix/logout", { method: "POST" });
 				} catch {}
 				try {
-					window.dispatchEvent(new CustomEvent("beam:open-settings", { detail: { section: "limits" } }));
+					window.__beamAssistixStatus = { signedIn: false, user: null, quotas: (assistixSnap && assistixSnap.quotas) || {} };
+					window.dispatchEvent(new CustomEvent("beam:assistix-updated"));
+					window.dispatchEvent(new CustomEvent("beam:refresh-limits"));
+					if (typeof window.__beamRefreshAssistix === "function") window.__beamRefreshAssistix({ force: true, allowSignOut: true });
 				} catch {}
+				setBusy(false);
+				openAssistixLogin();
 			};
 			/* beam-assistix-account-panel-end */
 			(0, react.useEffect)(() => () => {
@@ -103,201 +145,204 @@ function buildAssistixHook() {
 }
 
 function buildAssistixPanel() {
+  const cool = {
+    externalLink: coolIconInner("external-link"),
+    user: coolIconInner("user"),
+    mail: coolIconInner("mail"),
+    idCard: coolIconInner("id-card"),
+    reload: coolIconInner("reload"),
+    switchAcc: coolIconInner("arrow-left-right"),
+    logout: coolIconInner("log-out"),
+    mailWarn: coolIconInner("mail-warning"),
+  };
   return `if (!signedIn && !active) {
 				if (assistixSigned) {
 					const axName = assistixUser.display_name || assistixUser.name || "ASSISTIX";
 					const axEmail = assistixUser.email || "";
+					const axId = assistixUser.id_user_id || assistixUser.id || assistixUser.user_id || "";
 					const axAvatar = assistixUser.avatar_url ? {
 						status: "ready",
 						url: String(assistixUser.avatar_url)
 					} : void 0;
 					const ru = ((typeof document !== "undefined") && (((document.documentElement.lang || "").toLowerCase().startsWith("ru")) || document.documentElement.dataset.beamLang === "ru"));
-					const fmtTokens = (n) => {
-						const v = Number(n) || 0;
-						if (v >= 1e6) return (v / 1e6).toFixed(1).replace(/\\.0$/, "") + "M";
-						if (v >= 1e3) return (v / 1e3).toFixed(1).replace(/\\.0$/, "") + "K";
-						return String(Math.round(v));
-					};
-					const quotaSource = (assistixSnap && Array.isArray(assistixSnap.models) && assistixSnap.models.length)
-						? assistixSnap.models
-						: ((typeof window !== "undefined" && window.__beamLimitsSnapshot && Array.isArray(window.__beamLimitsSnapshot.models))
-							? window.__beamLimitsSnapshot.models
-							: []);
-					const quotaMap = (assistixSnap && assistixSnap.quotas) || {};
-					const quotaIds = ["tide", "flare", "pine"];
-					const quotaParts = quotaIds.map((id) => {
-						const fromModels = quotaSource.find((m) => String(m.id || "").toLowerCase() === id);
-						const used = fromModels ? (Number(fromModels.used) || 0) : (Number(quotaMap[id]?.used) || 0);
-						const limit = fromModels ? (Number(fromModels.limit) || 0) : (Number(quotaMap[id]?.limit) || 0);
-						const label = fromModels?.name || ({ tide: "Tide", flare: "Flare", pine: "Pine" }[id]);
-						return label + " " + fmtTokens(used) + "/" + fmtTokens(limit || 1);
-					});
-					const quotasTeaser = quotaParts.join(" · ");
-					const signedAtRaw = assistixUser.at || null;
-					let signedAtLabel = ru ? "—" : "—";
-					if (signedAtRaw) {
-						try {
-							const d = new Date(signedAtRaw);
-							if (!Number.isNaN(d.getTime())) {
-								signedAtLabel = d.toLocaleString(ru ? "ru-RU" : "en-US", { dateStyle: "medium", timeStyle: "short" });
-							}
-						} catch {}
-					}
-					let deviceLabel = ru ? "Это устройство · Beam Agent" : "This device · Beam Agent";
-					try {
-						const ua = String(navigator.userAgent || "");
-						if (/Windows/i.test(ua)) deviceLabel = ru ? "Windows · Beam Agent" : "Windows · Beam Agent";
-						else if (/Mac OS|Macintosh/i.test(ua)) deviceLabel = ru ? "macOS · Beam Agent" : "macOS · Beam Agent";
-						else if (/Linux/i.test(ua)) deviceLabel = ru ? "Linux · Beam Agent" : "Linux · Beam Agent";
-					} catch {}
 					const verified = !!assistixUser.email_verified;
 					const verifiedLabel = verified ? (ru ? "Подтверждён" : "Verified") : (ru ? "Не подтверждён" : "Unverified");
-					const providerLabel = "ASSISTIX ID";
-					const productLabel = "Beam Agent";
-					const sessionNote = ru ? "Сохраняется на этом устройстве" : "Persists on this device";
-					const denseRow = (label, value, valueClass) => (0, react_jsx_runtime.jsxs)("div", {
-						className: AccountSection_module_css_default.row + " beam-profile-row",
-						children: [
-							(0, react_jsx_runtime.jsx)("span", {
-								className: "beam-profile-label",
-								children: label
-							}),
-							(0, react_jsx_runtime.jsx)("span", {
-								className: (valueClass || "beam-profile-value"),
-								children: value
-							})
-						]
+					const coolSvg = (name, html, size = 16) => (0, react_jsx_runtime.jsx)("svg", {
+						"data-beam-cool": "1",
+						"data-cool-name": name,
+						viewBox: "0 0 24 24",
+						width: size,
+						height: size,
+						fill: "none",
+						xmlns: "http://www.w3.org/2000/svg",
+						"aria-hidden": "true",
+						className: "beam-profile-btn-ico",
+						dangerouslySetInnerHTML: {
+							__html: html
+						}
 					});
+					const btnClass = AccountSection_module_css_default.linkButton + " beam-profile-btn";
+					const rowCopy = (title, desc) => (0, react_jsx_runtime.jsxs)("div", {
+						className: "beam-profile-row-copy",
+						children: [(0, react_jsx_runtime.jsx)("div", {
+							className: "beam-profile-row-title",
+							children: title
+						}), (0, react_jsx_runtime.jsx)("div", {
+							className: "beam-profile-row-desc",
+							children: desc
+						})]
+					});
+					const pillKids = (name, html, label) => [coolSvg(name, html, 16), (0, react_jsx_runtime.jsx)("span", {
+						children: label
+					})];
+					const segKids = (name, html, label) => [coolSvg(name, html, 18), (0, react_jsx_runtime.jsx)("span", {
+						className: "beam-profile-seg-label",
+						children: label
+					})];
+					const rows = [];
+					rows.push((0, react_jsx_runtime.jsxs)("div", {
+						className: "beam-profile-row",
+						children: [rowCopy("ASSISTIX ID", ru ? "Портал идентификации ASSISTIX" : "ASSISTIX identity portal"), (0, react_jsx_runtime.jsxs)("a", {
+							className: btnClass,
+							href: "https://id.assistix.org/",
+							target: "_blank",
+							rel: "noopener noreferrer",
+							children: pillKids("external-link", ${JSON.stringify(cool.externalLink)}, ru ? "Открыть" : "Open")
+						})]
+					}, "open-id"));
+					rows.push((0, react_jsx_runtime.jsxs)("div", {
+						className: "beam-profile-row",
+						children: [rowCopy(ru ? "Аккаунт" : "Account", ru ? "Профиль и безопасность на ASSISTIX ID" : "Profile and security on ASSISTIX ID"), (0, react_jsx_runtime.jsxs)("a", {
+							className: btnClass,
+							href: "https://id.assistix.org/profile/",
+							target: "_blank",
+							rel: "noopener noreferrer",
+							children: pillKids("user", ${JSON.stringify(cool.user)}, ru ? "Управление" : "Manage")
+						})]
+					}, "manage"));
+					if (!verified) {
+						rows.push((0, react_jsx_runtime.jsxs)("div", {
+							className: "beam-profile-row",
+							children: [rowCopy(ru ? "Email" : "Email", ru ? "Подтвердите адрес для полного доступа" : "Confirm your email for full access"), (0, react_jsx_runtime.jsxs)("a", {
+								className: btnClass + " beam-profile-btn-warn",
+								href: "https://id.assistix.org/profile/",
+								target: "_blank",
+								rel: "noopener noreferrer",
+								children: pillKids("mail-warning", ${JSON.stringify(cool.mailWarn)}, ru ? "Подтвердить" : "Confirm")
+							})]
+						}, "confirm-email"));
+					}
+					const segItems = [];
+					if (axEmail) {
+						segItems.push((0, react_jsx_runtime.jsxs)("button", {
+							type: "button",
+							className: "beam-profile-seg",
+							disabled: busy,
+							onClick: () => {
+								copyAssistixText(axEmail, ru ? "Email скопирован" : "Email copied");
+							},
+							children: segKids("mail", ${JSON.stringify(cool.mail)}, ru ? "Email" : "Email")
+						}, "copy-email"));
+					}
+					if (axId) {
+						segItems.push((0, react_jsx_runtime.jsxs)("button", {
+							type: "button",
+							className: "beam-profile-seg",
+							disabled: busy,
+							onClick: () => {
+								copyAssistixText(axId, ru ? "ID скопирован" : "ID copied");
+							},
+							children: segKids("id-card", ${JSON.stringify(cool.idCard)}, "ID")
+						}, "copy-id"));
+					}
+					segItems.push((0, react_jsx_runtime.jsxs)("button", {
+						type: "button",
+						className: "beam-profile-seg",
+						disabled: busy,
+						onClick: () => {
+							refreshAssistix();
+						},
+						children: segKids("reload", ${JSON.stringify(cool.reload)}, ru ? "Обновить" : "Refresh")
+					}, "refresh"));
+					rows.push((0, react_jsx_runtime.jsxs)("div", {
+						className: "beam-profile-row beam-profile-row-stack",
+						children: [rowCopy(ru ? "Данные" : "Details", ru ? "Скопировать или обновить сессию" : "Copy details or refresh session"), (0, react_jsx_runtime.jsx)("div", {
+							className: "beam-profile-seg-group",
+							role: "group",
+							"aria-label": ru ? "Быстрые действия" : "Quick actions",
+							children: segItems
+						})]
+					}, "details"));
+					rows.push((0, react_jsx_runtime.jsxs)("div", {
+						className: "beam-profile-row",
+						children: [rowCopy(ru ? "Сессия" : "Session", ru ? "Войти другим аккаунтом ASSISTIX" : "Sign in with another ASSISTIX account"), (0, react_jsx_runtime.jsxs)(_deepseek_ai_dsh_client_ui_primitives.Button, {
+							variant: "outline",
+							className: btnClass,
+							disabled: busy,
+							onClick: () => {
+								switchAssistixAccount();
+							},
+							children: pillKids("arrow-left-right", ${JSON.stringify(cool.switchAcc)}, ru ? "Сменить" : "Switch")
+						})]
+					}, "switch"));
+					rows.push((0, react_jsx_runtime.jsxs)("div", {
+						className: "beam-profile-row beam-profile-row-danger",
+						children: [rowCopy(ru ? "Выйти" : "Sign out", ru ? "Завершить сессию на этом устройстве" : "End the session on this device"), (0, react_jsx_runtime.jsxs)(_deepseek_ai_dsh_client_ui_primitives.Button, {
+							variant: "outline",
+							className: btnClass + " beam-profile-btn-danger",
+							disabled: busy,
+							onClick: () => {
+								logoutAssistix();
+							},
+							children: pillKids("log-out", ${JSON.stringify(cool.logout)}, ru ? "Выйти" : "Sign out")
+						})]
+					}, "logout"));
 					return (0, react_jsx_runtime.jsxs)("section", {
 						className: AccountSection_module_css_default.section + " beam-profile-section",
 						"aria-label": t("nav"),
 						"data-beam-assistix-profile": "1",
-						"${RICH_MARKER}": "1",
+						"${SIMPLE_MARKER}": "1",
+						"data-beam-assistix-profile-actions": "v5",
 						children: [
 							(0, react_jsx_runtime.jsxs)("div", {
-								className: AccountSection_module_css_default.card,
-								children: [(0, react_jsx_runtime.jsxs)("div", {
-									className: AccountSection_module_css_default.identity,
-									children: [(0, react_jsx_runtime.jsx)("span", {
-										className: AccountSection_module_css_default.avatar,
+								className: AccountSection_module_css_default.card + " beam-profile-hero beam-profile-identity",
+								children: [
+									(0, react_jsx_runtime.jsx)("span", {
+										className: AccountSection_module_css_default.avatar + " beam-profile-av",
 										"data-avatar-status": axAvatar?.status,
 										children: (0, react_jsx_runtime.jsx)(AccountAvatar, {
 											avatar: axAvatar,
 											avatarFailed
 										})
-									}), (0, react_jsx_runtime.jsxs)("div", {
-										className: AccountSection_module_css_default.identityCopy,
-										children: [(0, react_jsx_runtime.jsx)("span", {
-											className: AccountSection_module_css_default.name,
-											children: axName
-										}), (0, react_jsx_runtime.jsx)("span", {
-											className: AccountSection_module_css_default.status,
-											role: "status",
-											children: axEmail || providerLabel
-										})]
-									})]
-								}), (0, react_jsx_runtime.jsxs)("a", {
-									className: AccountSection_module_css_default.accountInfo,
-									href: "https://id.assistix.org/profile/",
-									target: "_blank",
-									rel: "noopener noreferrer",
-									children: [ru ? "Профиль ASSISTIX ID" : "ASSISTIX ID profile", (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconRightUpOutlineRegular, { size: 12 })]
-								})]
-							}),
-							(0, react_jsx_runtime.jsxs)("div", {
-								className: AccountSection_module_css_default.balanceCard + " beam-profile-card",
-								children: [
-									denseRow(ru ? "Продукт" : "Product", productLabel),
-									(0, react_jsx_runtime.jsx)("div", { className: AccountSection_module_css_default.divider }),
-									denseRow(ru ? "Аккаунт" : "Account", providerLabel),
-									(0, react_jsx_runtime.jsx)("div", { className: AccountSection_module_css_default.divider }),
-									denseRow(ru ? "Имя" : "Display name", axName),
-									(0, react_jsx_runtime.jsx)("div", { className: AccountSection_module_css_default.divider }),
-									denseRow("Email", axEmail || "—"),
-									(0, react_jsx_runtime.jsx)("div", { className: AccountSection_module_css_default.divider }),
-									denseRow(ru ? "Статус email" : "Email status", verifiedLabel, verified ? "beam-profile-value beam-profile-ok" : "beam-profile-value beam-profile-warn"),
-									(0, react_jsx_runtime.jsx)("div", { className: AccountSection_module_css_default.divider }),
-									denseRow(ru ? "Устройство" : "Session device", deviceLabel),
-									(0, react_jsx_runtime.jsx)("div", { className: AccountSection_module_css_default.divider }),
-									denseRow(ru ? "Последний вход" : "Last sign-in", signedAtLabel),
-									(0, react_jsx_runtime.jsx)("div", { className: AccountSection_module_css_default.divider }),
-									denseRow(ru ? "Сессия" : "Session", sessionNote)
-								]
-							}),
-							(0, react_jsx_runtime.jsxs)("div", {
-								className: AccountSection_module_css_default.balanceCard + " beam-profile-card",
-								children: [
+									}),
 									(0, react_jsx_runtime.jsxs)("div", {
-										className: AccountSection_module_css_default.row + " beam-profile-row",
-										children: [
-											(0, react_jsx_runtime.jsxs)("div", {
-												className: "beam-profile-copy",
-												children: [
-													(0, react_jsx_runtime.jsx)("span", {
-														className: "beam-profile-label",
-														children: ru ? "Лимиты недели" : "Weekly quotas"
-													}),
-													(0, react_jsx_runtime.jsx)("span", {
-														className: "beam-profile-hint",
-														children: quotasTeaser
-													})
-												]
-											}),
-											(0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.Button, {
-												variant: "outline",
-												className: AccountSection_module_css_default.linkButton,
-												onClick: () => {
-													openLimitsSection();
-												},
-												children: ru ? "Лимиты" : "Limits"
-											})
-										]
-									})
-								]
-							}),
-							(0, react_jsx_runtime.jsxs)("div", {
-								className: AccountSection_module_css_default.balanceCard + " beam-profile-card",
-								children: [
-									(0, react_jsx_runtime.jsxs)("div", {
-										className: AccountSection_module_css_default.row,
+										className: "beam-profile-identity-copy",
 										children: [
 											(0, react_jsx_runtime.jsx)("span", {
-												className: AccountSection_module_css_default.secondary,
-												children: ru ? "Действия" : "Actions"
+												className: AccountSection_module_css_default.name + " beam-profile-name",
+												children: axName
 											}),
-											(0, react_jsx_runtime.jsxs)("div", {
-												className: AccountSection_module_css_default.links,
-												children: [
-													(0, react_jsx_runtime.jsx)("a", {
-														className: AccountSection_module_css_default.linkButton,
-														href: "https://id.assistix.org/profile/",
-														target: "_blank",
-														rel: "noreferrer",
-														children: ru ? "Открыть ID" : "Open ID"
-													}),
-													(0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.Button, {
-														variant: "outline",
-														className: AccountSection_module_css_default.linkButton,
-														disabled: busy,
-														onClick: () => {
-															refreshAssistix();
-														},
-														children: ru ? "Обновить" : "Refresh"
-													}),
-													(0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.Button, {
-														variant: "outline",
-														className: AccountSection_module_css_default.linkButton,
-														disabled: busy,
-														onClick: () => {
-															logoutAssistix();
-														},
-														children: ru ? "Выйти" : "Sign out"
-													})
-												]
+											(0, react_jsx_runtime.jsx)("span", {
+												className: AccountSection_module_css_default.status + " beam-profile-email",
+												role: "status",
+												children: axEmail || "ASSISTIX ID"
+											}),
+											(0, react_jsx_runtime.jsx)("span", {
+												className: "beam-profile-chip " + (verified ? "beam-profile-ok" : "beam-profile-warn"),
+												children: verifiedLabel
 											})
 										]
-									})
+									}),
+									assistixFlash ? (0, react_jsx_runtime.jsx)("span", {
+										className: "beam-profile-flash",
+										role: "status",
+										children: assistixFlash
+									}) : null
 								]
+							}),
+							(0, react_jsx_runtime.jsx)("div", {
+								className: "beam-profile-rows",
+								children: rows
 							})
 						]
 					});
@@ -331,7 +376,7 @@ function buildAssistixPanel() {
 			}`;
 }
 
-/** Replace sparse assistixSigned return with dense panel; keep signed-out fallback. */
+/** Replace assistixSigned return with simplified hero panel; keep signed-out fallback. */
 function upgradeAssistixPanelInPlace(s) {
   const start = s.indexOf("if (assistixSigned) {");
   if (start < 0) return null;
@@ -394,6 +439,36 @@ function upgradeAssistixHookInPlace(s) {
   return s.slice(0, start) + hookMid + s.slice(end + endMark.length);
 }
 
+function hasDumpPanel(s) {
+  return DUMP_MARKERS.some((m) => s.includes(m));
+}
+
+function hasProfileLimitsBlock(s) {
+  return PROFILE_LIMITS_MARKERS.some((m) => s.includes(m));
+}
+
+function isSimpleProfile(s) {
+  return (
+    s.includes(ACCOUNT_MARKER) &&
+    s.includes(SIMPLE_MARKER) &&
+    s.includes('data-beam-assistix-profile-actions": "v5"') &&
+    s.includes("beam-profile-identity") &&
+    s.includes("beam-profile-rows") &&
+    s.includes("beam-profile-row") &&
+    s.includes("beam-profile-seg-group") &&
+    s.includes("beam-profile-btn") &&
+    s.includes('data-beam-cool": "1"') &&
+    s.includes("switchAssistixAccount") &&
+    s.includes("copyAssistixText") &&
+    s.includes("refreshAssistix") &&
+    !hasDumpPanel(s) &&
+    !hasProfileLimitsBlock(s) &&
+    !s.includes("beam-profile-tile") &&
+    !s.includes("beam-profile-actions-grid") &&
+    !s.includes("beam-profile-actions-list")
+  );
+}
+
 function patchAccountSection(clientPath) {
   if (!fs.existsSync(clientPath)) return false;
   let s = fs.readFileSync(clientPath, "utf8");
@@ -402,17 +477,12 @@ function patchAccountSection(clientPath) {
     return false;
   }
 
-  if (
-    s.includes(ACCOUNT_MARKER) &&
-    s.includes(RICH_MARKER) &&
-    s.includes("refreshAssistix") &&
-    s.includes("openLimitsSection")
-  ) {
-    console.log("  account assistix rich already", path.relative(ROOT, clientPath));
+  if (isSimpleProfile(s)) {
+    console.log("  account assistix simple already", path.relative(ROOT, clientPath));
     return true;
   }
 
-  // Path A: sparse Assistix panel already present → upgrade in place
+  // Path A: Assistix panel already present (sparse/rich dump) → upgrade to simple hero
   if (s.includes(ACCOUNT_MARKER) && s.includes("if (assistixSigned)") && s.includes("data-beam-assistix-profile")) {
     const hooked = upgradeAssistixHookInPlace(s);
     if (!hooked) {
@@ -426,12 +496,14 @@ function patchAccountSection(clientPath) {
       return false;
     }
     s = paneled;
-    if (!s.includes(RICH_MARKER) || !s.includes("refreshAssistix")) {
-      console.log("  rich markers missing after in-place upgrade", path.relative(ROOT, clientPath));
+    // Drop legacy rich marker if present
+    s = s.replaceAll(`"${RICH_MARKER}": "1",`, "");
+    if (!isSimpleProfile(s)) {
+      console.log("  simple markers missing after in-place upgrade", path.relative(ROOT, clientPath));
       return false;
     }
     fs.writeFileSync(clientPath, s);
-    console.log("  account assistix rich (upgrade)", path.relative(ROOT, clientPath));
+    console.log("  account assistix simple (upgrade)", path.relative(ROOT, clientPath));
     return true;
   }
 
@@ -488,13 +560,13 @@ function patchAccountSection(clientPath) {
     }
   }
 
-  if (!s.includes(RICH_MARKER) || !s.includes("refreshAssistix")) {
-    console.log("  rich panel markers missing after patch", path.relative(ROOT, clientPath));
+  if (!isSimpleProfile(s)) {
+    console.log("  simple panel markers missing after patch", path.relative(ROOT, clientPath));
     return false;
   }
 
   fs.writeFileSync(clientPath, s);
-  console.log("  account assistix rich panel", path.relative(ROOT, clientPath));
+  console.log("  account assistix simple panel", path.relative(ROOT, clientPath));
   return true;
 }
 
@@ -596,70 +668,208 @@ function upsertProfileCss(overridePath) {
   if (!fs.existsSync(overridePath)) return false;
   const block = `${PROFILE_CSS_MARKER}
 [data-beam-assistix-profile] .beam-profile-section {
-  gap: 12px;
+  gap: 14px;
 }
-[data-beam-assistix-profile] .beam-profile-card {
-  gap: 0;
-  padding: 4px 16px;
-}
-[data-beam-assistix-profile] .beam-profile-row {
-  min-height: 40px;
-  padding: 8px 0;
+[data-beam-assistix-profile] .beam-profile-hero,
+[data-beam-assistix-profile] .beam-profile-identity {
+  flex-direction: row;
   align-items: center;
+  justify-content: flex-start;
+  gap: 16px;
+  text-align: left;
+  padding: 20px 18px;
+  border-radius: 18px;
 }
-[data-beam-assistix-profile] .beam-profile-label {
-  color: var(--dsw-alias-label-secondary, var(--beam-muted));
-  font-size: 13px;
-  line-height: 20px;
+[data-beam-assistix-profile] .beam-profile-av,
+[data-beam-assistix-profile] .beam-profile-hero ._6qcDqa_avatar {
+  width: 88px !important;
+  height: 88px !important;
+  border-radius: 28px !important;
+  overflow: hidden;
   flex: none;
 }
-[data-beam-assistix-profile] .beam-profile-value {
-  color: var(--dsw-alias-label-primary, var(--beam-ink));
+[data-beam-assistix-profile] .beam-profile-av img,
+[data-beam-assistix-profile] .beam-profile-hero ._6qcDqa_avatar img,
+[data-beam-assistix-profile] .beam-profile-av svg,
+[data-beam-assistix-profile] .beam-profile-hero ._6qcDqa_avatar svg {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover;
+  border-radius: inherit;
+}
+[data-beam-assistix-profile] .beam-profile-identity-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+[data-beam-assistix-profile] .beam-profile-name,
+[data-beam-assistix-profile] .beam-profile-hero ._6qcDqa_name {
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 28px;
+  letter-spacing: -0.01em;
+}
+[data-beam-assistix-profile] .beam-profile-email,
+[data-beam-assistix-profile] .beam-profile-hero ._6qcDqa_status {
   font-size: 13px;
-  font-weight: 500;
-  line-height: 20px;
-  text-align: right;
-  max-width: 62%;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary, var(--beam-muted));
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+[data-beam-assistix-profile] .beam-profile-chip {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.01em;
+  background: rgba(94, 234, 212, 0.12);
+  border: 1px solid rgba(94, 234, 212, 0.28);
 }
 [data-beam-assistix-profile] .beam-profile-ok {
   color: #5eead4;
 }
 [data-beam-assistix-profile] .beam-profile-warn {
   color: #fbbf24;
+  background: rgba(251, 191, 36, 0.1);
+  border-color: rgba(251, 191, 36, 0.28);
 }
-[data-beam-assistix-profile] .beam-profile-copy {
+[data-beam-assistix-profile] .beam-profile-flash {
+  margin-left: auto;
+  color: #5eead4;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  align-self: flex-start;
+}
+/* Settings-like rows (title+desc left / control right) */
+[data-beam-assistix-profile] .beam-profile-rows {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  width: 100%;
+}
+[data-beam-assistix-profile] .beam-profile-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 16px 0;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2, rgba(148, 163, 184, 0.18));
+}
+[data-beam-assistix-profile] .beam-profile-row:last-child {
+  border-bottom: 0;
+}
+[data-beam-assistix-profile] .beam-profile-row-stack {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 12px;
+}
+[data-beam-assistix-profile] .beam-profile-row-copy {
   min-width: 0;
   flex: 1;
 }
-[data-beam-assistix-profile] .beam-profile-hint {
-  color: var(--dsw-alias-label-tertiary, var(--beam-soft));
+[data-beam-assistix-profile] .beam-profile-row-title {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-primary);
+}
+[data-beam-assistix-profile] .beam-profile-row-desc {
+  margin-top: 4px;
   font-size: 12px;
   line-height: 18px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: var(--dsw-alias-label-secondary, var(--dsw-alias-label-tertiary));
+}
+[data-beam-assistix-profile] .beam-profile-btn {
+  flex: none;
+  gap: 8px;
   white-space: nowrap;
 }
-[data-beam-assistix-profile] ._6qcDqa_amount {
-  font-size: 13px;
+[data-beam-assistix-profile] a.beam-profile-btn {
+  display: inline-flex;
+  text-decoration: none;
+}
+[data-beam-assistix-profile] .beam-profile-btn-ico {
+  width: 16px !important;
+  height: 16px !important;
+  flex: none;
+}
+[data-beam-assistix-profile] .beam-profile-btn-danger {
+  color: #fecaca !important;
+  border-color: rgba(239, 68, 68, 0.28) !important;
+}
+[data-beam-assistix-profile] .beam-profile-btn-warn {
+  color: #fbbf24 !important;
+  border-color: rgba(251, 191, 36, 0.28) !important;
+}
+/* Appearance-like segmented group */
+[data-beam-assistix-profile] .beam-profile-seg-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+[data-beam-assistix-profile] .beam-profile-seg {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 64px;
+  padding: 10px 8px;
+  box-sizing: border-box;
+  border-radius: var(--dsw-radius-md, 12px);
+  border: 0.5px solid var(--dsw-alias-border-l3, rgba(148, 163, 184, 0.22));
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  cursor: pointer;
+}
+[data-beam-assistix-profile] .beam-profile-seg:hover:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+[data-beam-assistix-profile] .beam-profile-seg:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+[data-beam-assistix-profile] .beam-profile-seg-label {
+  font-size: 12px;
+  line-height: 16px;
   font-weight: 500;
-  line-height: 20px;
+}
+[data-beam-assistix-profile] .beam-profile-row-danger .beam-profile-row-title {
+  color: #fecaca;
+}
+@media (max-width: 560px) {
+  [data-beam-assistix-profile] .beam-profile-row:not(.beam-profile-row-stack) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  [data-beam-assistix-profile] .beam-profile-seg-group {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 `;
 
   let css = fs.readFileSync(overridePath, "utf8");
-  if (css.includes(PROFILE_CSS_MARKER)) {
-    const start = css.indexOf(PROFILE_CSS_MARKER);
-    const next = css.indexOf("\n/* =====", start + PROFILE_CSS_MARKER.length);
-    css = css.slice(0, start) + block + (next > start ? "\n" + css.slice(next).replace(/^\n+/, "") : "\n");
-  } else {
-    css = css.trimEnd() + "\n\n" + block + "\n";
+  // Remove legacy dense block and any prior simple block
+  for (const mark of [PROFILE_CSS_MARKER_LEGACY, PROFILE_CSS_MARKER]) {
+    while (css.includes(mark)) {
+      const start = css.indexOf(mark);
+      const next = css.indexOf("\n/* =====", start + mark.length);
+      css = css.slice(0, start) + (next > start ? css.slice(next).replace(/^\n+/, "") : "");
+    }
   }
+  css = css.trimEnd() + "\n\n" + block + "\n";
   fs.writeFileSync(overridePath, css);
   return true;
 }
@@ -675,8 +885,28 @@ for (const tree of TREES) {
 for (const web of WEBS) {
   console.log("→ web", path.relative(ROOT, web));
   patchHtml(path.join(web, "index.html"));
-  upsertProfileCss(path.join(web, "assets/beam-override.css"));
-  console.log("  profile css", path.relative(ROOT, path.join(web, "assets/beam-override.css")));
+  const cssCandidates = [
+    path.join(web, "assets/beam-override.css"),
+    path.join(web, "beam-override.css"),
+  ];
+  for (const cssPath of cssCandidates) {
+    if (!fs.existsSync(cssPath)) continue;
+    upsertProfileCss(cssPath);
+    console.log("  profile css", path.relative(ROOT, cssPath));
+  }
+  // Bust CSS cache when index references override
+  const htmlPath = path.join(web, "index.html");
+  if (fs.existsSync(htmlPath)) {
+    let html = fs.readFileSync(htmlPath, "utf8");
+    const next = html.replace(
+      /href="(\.\/)?assets\/beam-override\.css(?:\?[^"]*)?"/g,
+      'href="./assets/beam-override.css?v=profile-actions-v5"'
+    );
+    if (next !== html) {
+      fs.writeFileSync(htmlPath, next);
+      console.log("  css cache bust", path.relative(ROOT, htmlPath));
+    }
+  }
 }
 
 if (ok < 1) {

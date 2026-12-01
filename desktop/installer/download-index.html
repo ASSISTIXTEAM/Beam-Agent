@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="utf-8" />
@@ -125,37 +125,39 @@
 </head>
 <body>
   <main class="wrap">
-    <div class="badge">EARLY ALPHA · Windows · 0.1.8</div>
+    <div class="badge">EARLY ALPHA · Windows · 0.1.18</div>
     <h1>Beam <span>Agent</span></h1>
     <p class="lead">Десктопный AI‑агент ASSISTIX. Скачайте установщик, войдите через ASSISTIX ID — дальше приложение обновляется само.</p>
 
     <section class="card">
       <div class="row">
         <div class="meta">
-          <div><strong id="fileName">Beam-Agent-0.1.8-Setup.exe</strong></div>
+          <div><strong id="fileName">Beam-Agent-0.1.18-Setup.exe</strong></div>
           <div>Windows 10/11 · x64 · без прав администратора</div>
-          <div>Версия <span id="verLine">0.1.8</span></div>
+          <div>Версия <span id="verLine">0.1.18</span></div>
           <div id="sizeLine">≈ 400 МБ</div>
         </div>
-        <a class="cta" id="downloadBtn" href="https://github.com/ASSISTIXTEAM/Beam-Agent/releases/download/v0.1.8/Beam-Agent-0.1.8-Setup.exe">
+        <a class="cta" id="downloadBtn" href="https://github.com/ASSISTIXTEAM/Beam-Agent/releases/download/v0.1.18/Beam-Agent-0.1.18-Setup.exe">
           Скачать Beam Agent
         </a>
       </div>
       <ul class="notes">
-        <li>Вход через ASSISTIX ID (email/пароль или браузер OAuth). Без stub-аккаунтов.</li>
-        <li>Установщик и обновления: публичный GitHub Release <code>v0.1.8</code>.</li>
-        <li>После установки ярлык «Beam Agent» появится в меню Пуск.</li>
+        <li>Для авторизованных тестеров ASSISTIX. Вход через ASSISTIX ID в приложении.</li>
+        <li>После установки запустите Beam Agent из меню Пуск.</li>
+        <li>Сессия ASSISTIX ID сохраняется на этом ПК — переживает перезапуск и краткие обрывы связи.</li>
+        <li>Секреты API в установщик не входят. Данные хранятся локально на этом компьютере.</li>
+        <li>Опционально: LibreOffice может улучшить просмотр документов — приложение работает и без него.</li>
       </ul>
     </section>
 
     <footer>
       ASSISTIX · <a href="https://agent.assistix.org">agent.assistix.org</a> ·
-      <a href="https://github.com/ASSISTIXTEAM/Beam-Agent/releases/tag/v0.1.8">GitHub v0.1.8</a> ·
+      <a href="https://github.com/ASSISTIXTEAM/Beam-Agent/releases/tag/v0.1.18">GitHub v0.1.18</a> ·
       <a href="https://id.assistix.org">ASSISTIX ID</a>
     </footer>
   </main>
   <script>
-    const EXE = "https://github.com/ASSISTIXTEAM/Beam-Agent/releases/download/v0.1.8/Beam-Agent-0.1.8-Setup.exe";
+    const EXE = "https://github.com/ASSISTIXTEAM/Beam-Agent/releases/download/v0.1.18/Beam-Agent-0.1.18-Setup.exe";
     fetch(EXE, { method: "HEAD", redirect: "follow" })
       .then((r) => {
         const len = r.headers.get("content-length");
@@ -167,3 +169,4 @@
   </script>
 </body>
 </html>
+

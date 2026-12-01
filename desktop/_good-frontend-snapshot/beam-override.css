@@ -1,3 +1,5 @@
+/* BEAM_NET_CHIP_DISABLED */
+#beam-net-chip{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;height:0!important;overflow:hidden!important;}
 /* Savona — Assistix brand typeface (all weights) */
 @font-face {
   font-family: "Savona";
@@ -616,7 +618,7 @@ body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-e
   overflow: visible;
   height: auto;
   min-height: 72px;
-  border-radius: 14px;
+  border-radius: 20px;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.06);
   box-sizing: border-box;
@@ -976,17 +978,17 @@ button[data-variant="primary"], [class*="_primary_"] {
   font-display: swap;
 }
 
-[data-beam-boot],
+[data-dsh-boot],
 [data-beam-boot],
 [class*="_boot_u7vgf"],
 #beam-early-splash {
-  --beam-boot-label-primary: #f2faf8 !important;
-  --beam-boot-label-secondary: #9aada9 !important;
-  --beam-boot-label-tertiary: #6f827e !important;
-  --beam-boot-brand: #00B3BC !important;
-  --beam-boot-bg: #020807 !important;
-  --beam-boot-border: rgba(255, 255, 255, 0.08) !important;
-  --beam-boot-arc: 96deg !important;
+  --dsh-boot-label-primary: #f2faf8 !important;
+  --dsh-boot-label-secondary: #9aada9 !important;
+  --dsh-boot-label-tertiary: #6f827e !important;
+  --dsh-boot-brand: #00B3BC !important;
+  --dsh-boot-bg: #020807 !important;
+  --dsh-boot-border: rgba(255, 255, 255, 0.08) !important;
+  --dsh-boot-arc: 96deg !important;
   --dsw-alias-brand-primary: #00B3BC !important;
   --dsw-alias-bg-base: #020807 !important;
   --dsw-alias-label-primary: #f2faf8 !important;
@@ -1003,7 +1005,7 @@ button[data-variant="primary"], [class*="_primary_"] {
   color: #f2faf8 !important;
 }
 
-[data-beam-boot] [class*="_card_"],
+[data-dsh-boot] [class*="_card_"],
 [class*="_boot_u7vgf"] [class*="_card_"],
 #beam-early-splash .bes-card {
   display: flex !important;
@@ -1018,7 +1020,7 @@ button[data-variant="primary"], [class*="_primary_"] {
 }
 
 /* Large mark + short Beam Agent title — no Loading clutter */
-[data-beam-boot] [class*="_wordmark_"],
+[data-dsh-boot] [class*="_wordmark_"],
 [class*="_boot_u7vgf"] [class*="_wordmark_"],
 #beam-early-splash .bes-title {
   position: relative !important;
@@ -1041,7 +1043,7 @@ button[data-variant="primary"], [class*="_primary_"] {
   text-transform: none !important;
   overflow: visible !important;
 }
-[data-beam-boot] [class*="_wordmark_"]::before,
+[data-dsh-boot] [class*="_wordmark_"]::before,
 [class*="_boot_u7vgf"] [class*="_wordmark_"]::before,
 #beam-early-splash .bes-mark {
   content: "" !important;
@@ -1057,9 +1059,9 @@ button[data-variant="primary"], [class*="_primary_"] {
 }
 
 /* Soft pulse instead of busy ring; keep a hairline spinner as secondary cue */
-[data-beam-boot] [class*="_spinner_"],
+[data-dsh-boot] [class*="_spinner_"],
 [class*="_boot_u7vgf"] [class*="_spinner_"],
-[data-beam-boot-spinner],
+[data-dsh-boot-spinner],
 #beam-early-splash .bes-spin {
   width: 18px !important;
   height: 18px !important;
@@ -1074,14 +1076,14 @@ button[data-variant="primary"], [class*="_primary_"] {
   color: transparent !important;
   opacity: 0.9 !important;
 }
-[data-beam-boot] [class*="_spinner_"]::after,
+[data-dsh-boot] [class*="_spinner_"]::after,
 [class*="_boot_u7vgf"] [class*="_spinner_"]::after,
-[data-beam-boot-spinner]::after {
+[data-dsh-boot-spinner]::after {
   content: none !important;
   display: none !important;
 }
 
-[data-beam-boot] [class*="_hint_"],
+[data-dsh-boot] [class*="_hint_"],
 [class*="_boot_u7vgf"] [class*="_hint_"] {
   display: none !important;
   margin: 0 !important;
@@ -1106,9 +1108,9 @@ button[data-variant="primary"], [class*="_primary_"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-beam-boot] [class*="_spinner_"],
-  [data-beam-boot-spinner],
-  [data-beam-boot] [class*="_wordmark_"]::before,
+  [data-dsh-boot] [class*="_spinner_"],
+  [data-dsh-boot-spinner],
+  [data-dsh-boot] [class*="_wordmark_"]::before,
   #beam-early-splash .bes-mark,
   #beam-early-splash .bes-spin {
     animation: none !important;
@@ -1372,6 +1374,48 @@ span[class*="preview"]:empty {
 }
 
 /*
+ * NO-BLANK GUARD:
+ * hidePluginsEntryPoints used to set display:none on [data-slot=main] when
+ * chat text matched /плагин|plugin/ — blanking the entire center pane.
+ * Never allow the chat/composer main slot to stay hidden.
+ */
+#root [data-slot="main"]:has([class*="composerSeat"]),
+#root [data-slot="main"]:has([class*="an3WzG_root"]),
+#root [data-slot="main"]:has([data-phase]),
+#root [data-slot="main"]:has([contenteditable="true"]),
+#root [class*="centerCol"] > [data-slot="main"] {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  flex-direction: column !important;
+}
+#root [data-slot="main"] [class*="an3WzG_root"],
+#root [data-slot="main"] [class*="an3WzG_body"],
+#root [data-slot="main"] [class*="an3WzG_scrollBody"] {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  flex-direction: column !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+#root [data-slot="main"] [class*="composerSeat"],
+#root [data-slot="main"] [class*="composerStack"],
+#root [data-slot="main"] [class*="composerHero"] {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+/*
  * STRIPE FIX (v2):
  * Empty hero centers composerSeat in scrollBody. Any bg on seat/stack/hero
  * (or black underpaint from html/body) reads as a full-width mid band.
@@ -1424,6 +1468,30 @@ span[class*="preview"]:empty {
 /* Sticky fade ONLY in active chat (bottom dock), never on empty hero */
 [class*="an3WzG_root"][data-phase="active"] [class*="composerSeat"],
 [class*="embeddedBody"][data-content-phase="active"] [class*="composerSeat"] {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--beam-canvas) 0%, transparent) 0px,
+    var(--beam-canvas) 36px
+  ) !important;
+  background-color: transparent !important;
+}
+
+/*
+ * Reconnect / Cordis openState=loading can flip conversation into data-phase=settling.
+ * Native CSS then does visibility:hidden on composerSeat — input plaque vanishes while
+ * Beam's #beam-net-chip still shows «Связь нестабильна — переподключаемся…».
+ * Keep the composer dock visible (and sticky) through settling/reconnect blips.
+ */
+[class*="an3WzG_root"][data-phase="settling"] [class*="composerSeat"],
+[class*="embeddedBody"][data-content-phase="settling"] [class*="composerSeat"],
+.an3WzG_root[data-phase="settling"] .an3WzG_composerSeat,
+.an3WzG_embeddedBody[data-content-phase="settling"] .an3WzG_composerSeat,
+html.beam-net-degraded [class*="composerSeat"],
+html.beam-net-degraded .an3WzG_composerSeat {
+  visibility: visible !important;
+  z-index: 7 !important;
+  position: sticky !important;
+  bottom: 0 !important;
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--beam-canvas) 0%, transparent) 0px,
@@ -1639,66 +1707,11 @@ div:has(> input[placeholder*="https://" i]):has(label),
   background: rgba(255,255,255,0.05);
   color: var(--beam-ink, #e8f7f5);
 }
-/* Hide native AccountMenu launcher — injector owns profile + gear */
-.wtg9ga_settingsArea [data-beam-foot="profile-gear"],
-.wtg9ga_settingsArea ._5Qcc8a_root,
-.wtg9ga_settingsArea [class*="_5Qcc8a_root"],
-.wtg9ga_moreAnchor,
-[class*="moreAnchor"] {
-  position: absolute !important;
-  width: 0 !important;
-  height: 0 !important;
-  overflow: hidden !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
-  flex: 0 !important;
-  min-width: 0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
-}
-/* Keep hidden AccountMenu clickable for programmatic settings open */
-.wtg9ga_settingsArea [data-beam-settings-gear="1"],
-.wtg9ga_settingsArea [data-beam-profile="1"] {
-  pointer-events: auto !important;
-  position: fixed !important;
-  left: -9999px !important;
-  top: 0 !important;
-  width: 1px !important;
-  height: 1px !important;
-  opacity: 0.01 !important;
-}
-
-
+/* (superseded by BEAM foot :has() rules) */
+/* (superseded — native menu stays real when foot missing) */
 /* ===== BEAM sidebar profile foot ===== */
-/* Hide native AccountMenu («Ещё» / More) — Beam foot owns profile + gear */
-[class*="settingsArea"] ._5Qcc8a_root,
-[class*="settingsArea"] button._5Qcc8a_trigger,
-[class*="settingsArea"] button[aria-haspopup="menu"] {
-  position: absolute !important;
-  width: 1px !important;
-  height: 1px !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  overflow: hidden !important;
-  clip: rect(0 0 0 0) !important;
-  border: 0 !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
-}
-/* Collapse empty launcher chrome so rings sit cleanly above profile row */
-[class*="settingsArea"] [class*="triggerRow"] {
-  min-height: 0 !important;
-  margin: 0 !important;
-  gap: 4px !important;
-}
-[class*="settingsArea"] [class*="triggerRow"] > ._5Qcc8a_root {
-  flex: 0 !important;
-  min-width: 0 !important;
-  width: 0 !important;
-  height: 0 !important;
-}
-
+/* (superseded by BEAM foot :has() rules) */
+/* (superseded by BEAM foot :has() triggerRow rules) */
 /* Compact foot — avatar + name | gear (no email, no dual cards) */
 #beam-side-limits {
   margin-bottom: 6px !important;
@@ -1840,8 +1853,15 @@ body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-n
   color: var(--beam-ink, #e8f7f5) !important;
   box-shadow: none !important;
 }
-#beam-side-limits .bsl-gear .bsl-gear-ico { display: none !important; }
-#beam-side-limits .bsl-gear svg { display: block !important; width: 20px !important; height: 20px !important; }
+#beam-side-limits .bsl-gear .bsl-gear-ico {
+  width: 20px !important;
+  height: 20px !important;
+  display: block !important;
+  background-color: currentColor !important;
+  -webkit-mask: url("./beam-icons/bold/settings.svg") center / contain no-repeat !important;
+  mask: url("./beam-icons/bold/settings.svg") center / contain no-repeat !important;
+}
+#beam-side-limits .bsl-gear svg { display: none !important; }
 body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-gear {
   background: transparent !important;
   border: 0 !important;
@@ -1865,7 +1885,7 @@ body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-g
   margin: 0 0 4px !important;
   padding: 10px 8px 10px !important;
   border: 1px solid rgba(255, 255, 255, 0.06) !important;
-  border-radius: 14px !important;
+  border-radius: 20px !important;
   background: rgba(255, 255, 255, 0.03) !important;
   color: inherit !important;
   cursor: pointer !important;
@@ -2646,69 +2666,6 @@ a._6qcDqa_primary {
   -webkit-text-fill-color: #042f2e !important;
 }
 
-/* Beam primary label on accent fill */
-:root, body, body[data-ds-dark-theme] {
-  --dsw-alias-label-primary-foreground: #042f2e !important;
-  --dsw-alias-brand-primary-invert: #042f2e !important;
-}
-
-/* ===== BEAM settings profile dense ===== */
-[data-beam-assistix-profile] .beam-profile-section {
-  gap: 12px;
-}
-[data-beam-assistix-profile] .beam-profile-card {
-  gap: 0;
-  padding: 4px 16px;
-}
-[data-beam-assistix-profile] .beam-profile-row {
-  min-height: 40px;
-  padding: 8px 0;
-  align-items: center;
-}
-[data-beam-assistix-profile] .beam-profile-label {
-  color: var(--dsw-alias-label-secondary, var(--beam-muted));
-  font-size: 13px;
-  line-height: 20px;
-  flex: none;
-}
-[data-beam-assistix-profile] .beam-profile-value {
-  color: var(--dsw-alias-label-primary, var(--beam-ink));
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 20px;
-  text-align: right;
-  max-width: 62%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-[data-beam-assistix-profile] .beam-profile-ok {
-  color: #5eead4;
-}
-[data-beam-assistix-profile] .beam-profile-warn {
-  color: #fbbf24;
-}
-[data-beam-assistix-profile] .beam-profile-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  flex: 1;
-}
-[data-beam-assistix-profile] .beam-profile-hint {
-  color: var(--dsw-alias-label-tertiary, var(--beam-soft));
-  font-size: 12px;
-  line-height: 18px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-[data-beam-assistix-profile] ._6qcDqa_amount {
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 20px;
-}
-
 /* ===== BEAM quotas UX clarity ===== */
 /* beam-quotas-ux-clarity */
 #beam-side-limits .bsl-used {
@@ -3162,7 +3119,7 @@ body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-settings-kv-value 
   min-width: 16px !important;
   min-height: 16px !important;
   color: inherit !important;
-  background-color: transparent !important;
+  background-color: currentColor !important;
   opacity: 1 !important;
   overflow: hidden !important;
 }
@@ -3201,9 +3158,9 @@ body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-settings-kv-value 
 [class*="navList"] button[data-beam-icon="about"] svg *,
 [class*="navList"] button[data-beam-icon="info"] svg * {
   opacity: 0 !important;
-  visibility: visible !important;
+  visibility: hidden !important;
   fill: transparent !important;
-  /* restored */
+  stroke: transparent !important;
 }
 
 /* Keep quota rings exempt */
@@ -3246,8 +3203,6 @@ body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-settings-kv-value 
 [role="dialog"] [class*="navList"] button:nth-child(4) {
   position: relative;
 }
-
-
 
 /* ===== BEAM UPDATE BUTTON (profile foot) ===== */
 #beam-side-limits .bsl-update {
@@ -3790,7 +3745,7 @@ svg[data-beam-folder-open="1"] path[fill-opacity] {
   -webkit-mask: none !important;
   mask: none !important;
 }
-#beam-side-limits .bsl-gear .bsl-gear-ico {
+#beam-side-limits .bsl-gear:has(svg) .bsl-gear-ico {
   display: none !important;
 }
 #beam-side-limits .bsl-gear svg path[stroke] { stroke: currentColor !important; }
@@ -3888,3 +3843,628 @@ button.pc3rQa_item svg[data-beam-slash="1"] path,
   margin-right: 2px !important;
   flex: none !important;
 }
+
+/* ===== BEAM foot failsafe: never blank sidebar ===== */
+/* Only hide native AccountMenu when Beam foot profile is actually mounted */
+body:has(#beam-side-limits .bsl-profile) [class*="settingsArea"] ._5Qcc8a_root,
+body:has(#beam-side-limits .bsl-profile) [class*="settingsArea"] button._5Qcc8a_trigger,
+body:has(#beam-side-limits .bsl-profile) [class*="settingsArea"] button[aria-haspopup="menu"],
+body:has(#beam-side-limits .bsl-profile) .wtg9ga_settingsArea [data-beam-foot="profile-gear"],
+body:has(#beam-side-limits .bsl-profile) .wtg9ga_settingsArea ._5Qcc8a_root,
+body:has(#beam-side-limits .bsl-profile) .wtg9ga_moreAnchor,
+body:has(#beam-side-limits .bsl-profile) [class*="moreAnchor"] {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  border: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  flex: 0 !important;
+  min-width: 0 !important;
+}
+/* If foot is missing, force native account trigger visible again */
+body:not(:has(#beam-side-limits .bsl-profile)) [class*="settingsArea"] button._5Qcc8a_trigger,
+body:not(:has(#beam-side-limits .bsl-profile)) [class*="settingsArea"] button[aria-haspopup="menu"] {
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 36px !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  clip: auto !important;
+  overflow: visible !important;
+  flex: 1 1 auto !important;
+}
+body:has(#beam-side-limits .bsl-profile) [class*="settingsArea"] [class*="triggerRow"] {
+  min-height: 0 !important;
+  margin: 0 !important;
+  gap: 4px !important;
+}
+body:has(#beam-side-limits .bsl-profile) [class*="settingsArea"] [class*="triggerRow"] > ._5Qcc8a_root {
+  flex: 0 !important;
+  min-width: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+
+
+/* BEAM_COMPOSER_ALWAYS_CSS */
+/* Never blank the input plaque — settling / reconnect / blank home */
+[data-phase="settling"] [data-composer-seat],
+[data-content-phase="settling"] [data-composer-seat],
+[data-phase="settling"] [class*="composerSeat"],
+[data-content-phase="settling"] [class*="composerSeat"],
+[data-phase="hero"] [data-composer-seat],
+[data-content-phase="hero"] [data-composer-seat],
+[data-phase="active"] [data-composer-seat],
+html.beam-net-degraded [data-composer-seat],
+html.beam-net-degraded [class*="composerSeat"],
+html.beam-net-degraded [class*="GRgSLq_card"] {
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+[data-phase="settling"] [data-composer-seat],
+[data-content-phase="settling"] [data-composer-seat],
+[data-phase="settling"] [class*="composerSeat"],
+[data-content-phase="settling"] [class*="composerSeat"] {
+  display: flex !important;
+  position: sticky !important;
+  bottom: 0 !important;
+  z-index: 7 !important;
+}
+[data-phase="hero"] [class*="GRgSLq_card"],
+[data-content-phase="hero"] [class*="GRgSLq_card"],
+[data-phase="settling"] [class*="GRgSLq_card"],
+html.beam-net-degraded [class*="GRgSLq_card"] {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  min-height: 52px !important;
+}
+
+/* BEAM_COMPOSER_FORCE_V1 — live CDP unhide + blank-root emergency dock */
+#beam-composer-force {}
+[data-phase="settling"] .composerSeat,
+[data-phase="settling"] [class*="composerSeat"],
+html.beam-net-degraded .composerSeat,
+html.beam-net-degraded [class*="composerSeat"],
+#beam-net-chip ~ * .composerSeat,
+#beam-net-chip ~ * [class*="composerSeat"],
+.composerSeat,
+[class*="composerSeat"],
+[class*="GRgSLq_card"],
+[data-composer-seat] {
+  visibility: visible !important;
+  opacity: 1 !important;
+  display: flex !important;
+  height: auto !important;
+  min-height: 56px !important;
+  max-height: none !important;
+  pointer-events: auto !important;
+  position: relative !important;
+  clip: auto !important;
+  clip-path: none !important;
+}
+[data-phase="settling"] [contenteditable="true"],
+[data-phase="settling"] .ProseMirror,
+html.beam-net-degraded [contenteditable="true"],
+html.beam-net-degraded .ProseMirror {
+  visibility: visible !important;
+  opacity: 1 !important;
+  display: block !important;
+  min-height: 40px !important;
+  pointer-events: auto !important;
+}
+#beam-emergency-composer {
+  position: fixed !important;
+  left: 50% !important;
+  bottom: 28px !important;
+  top: auto !important;
+  transform: translateX(-50%) !important;
+  width: min(720px, 92vw) !important;
+  height: auto !important;
+  max-height: 40vh !important;
+  z-index: 2147483646 !important;
+  background: #1b1d21 !important;
+  border: 1px solid #3d9ea0 !important;
+  border-radius: 16px !important;
+  padding: 12px 14px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+#beam-emergency-composer textarea {
+  width: 100% !important;
+  min-height: 64px !important;
+  max-height: 30vh !important;
+  background: transparent !important;
+  border: 0 !important;
+  outline: none !important;
+  color: #eee !important;
+  font: 16px/1.4 system-ui, sans-serif !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  display: block !important;
+}
+#beam-emergency-composer .beam-ec-label {
+  color: #9ad !important;
+  font: 12px/1.2 system-ui, sans-serif !important;
+}
+
+/* ===== BEAM restore profile gear glyph ===== */
+#beam-side-limits .bsl-gear .bsl-gear-svg,
+#beam-side-limits .bsl-gear > svg {
+  display: block !important;
+  width: 20px !important;
+  height: 20px !important;
+  min-width: 20px !important;
+  min-height: 20px !important;
+  color: inherit !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  flex: none !important;
+}
+#beam-side-limits .bsl-gear:not(:has(svg)) .bsl-gear-ico {
+  display: block !important;
+  width: 20px !important;
+  height: 20px !important;
+  background-color: currentColor !important;
+  -webkit-mask: url("./beam-icons/bold/settings.svg") center / contain no-repeat !important;
+  mask: url("./beam-icons/bold/settings.svg") center / contain no-repeat !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+/* ===== BEAM gear contrast ===== */
+#beam-side-limits .bsl-gear {
+  color: #c5ddd9 !important;
+  opacity: 1 !important;
+}
+#beam-side-limits .bsl-gear:hover,
+#beam-side-limits .bsl-gear[aria-pressed="true"] {
+  color: #e8f7f5 !important;
+}
+/* ===== BEAM foot polish separate sections v021 ===== */
+/* Keep Limits card and Profile row as SEPARATE sections — polish inside each only. */
+
+/* --- Limits card (own surface) --- */
+#beam-side-limits .bsl-rings {
+  margin: 0 0 10px !important; /* gap to profile section */
+  padding: 12px 10px 10px !important;
+  gap: 6px !important;
+  min-height: 0 !important;
+  border-radius: 20px !important;
+  transition: border-color 0.18s ease, background 0.18s ease !important;
+}
+#beam-side-limits .bsl-rings:hover,
+#beam-side-limits .bsl-rings[aria-expanded="true"] {
+  border-color: rgba(45, 212, 191, 0.22) !important;
+  background: rgba(45, 212, 191, 0.06) !important;
+  box-shadow: none !important;
+}
+#beam-side-limits .bsl-rings:focus {
+  outline: none !important;
+}
+#beam-side-limits .bsl-rings:focus-visible {
+  outline: 2px solid rgba(45, 212, 191, 0.55) !important;
+  outline-offset: 2px !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-rings:hover,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-rings[aria-expanded="true"] {
+  border-color: rgba(13, 148, 136, 0.28) !important;
+  background: rgba(13, 148, 136, 0.07) !important;
+}
+#beam-side-limits .bsl-ring,
+#beam-side-limits .bsl-rings .bsl-ring {
+  gap: 5px !important;
+}
+/* Value (∞ / %) primary */
+#beam-side-limits .bsl-pct {
+  font-size: 13px !important;
+  font-weight: 750 !important;
+  letter-spacing: -0.03em !important;
+  color: var(--beam-ink, #e8f7f5) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-pct {
+  color: var(--beam-light-ink, #0a2422) !important;
+}
+/* Model names quieter secondary */
+#beam-side-limits .bsl-label,
+#beam-side-limits .bsl-rings .bsl-label,
+#beam-side-limits .bsl-ring > .bsl-label {
+  font-size: 10.5px !important;
+  font-weight: 550 !important;
+  line-height: 1.15 !important;
+  letter-spacing: 0.02em !important;
+  color: #7f9b95 !important;
+  min-height: 12px !important;
+  opacity: 1 !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-label,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-rings .bsl-label,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-ring > .bsl-label {
+  color: rgba(10, 36, 34, 0.48) !important;
+}
+#beam-side-limits .bsl-used {
+  font-size: 10px !important;
+  font-weight: 500 !important;
+  color: #6f8b85 !important;
+}
+
+/* --- Profile row (separate from limits) --- */
+#beam-side-limits .bsl-foot-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  width: 100% !important;
+  min-height: 40px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+#beam-side-limits .bsl-profile {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 4px 6px 4px 4px !important;
+  border-radius: 12px !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  transition: background 0.18s ease, color 0.18s ease !important;
+}
+#beam-side-limits .bsl-profile:hover,
+#beam-side-limits .bsl-profile[aria-expanded="true"] {
+  background: rgba(45, 212, 191, 0.08) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+#beam-side-limits .bsl-profile:focus {
+  outline: none !important;
+}
+#beam-side-limits .bsl-profile:focus-visible {
+  outline: 2px solid rgba(45, 212, 191, 0.55) !important;
+  outline-offset: 2px !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-profile:hover,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-profile[aria-expanded="true"] {
+  background: rgba(13, 148, 136, 0.08) !important;
+}
+#beam-side-limits .bsl-avatar {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 10px !important;
+}
+#beam-side-limits .bsl-name {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+}
+/* Gear: comfortable hit target, optically level with avatar */
+#beam-side-limits .bsl-gear {
+  flex: none !important;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  border-radius: 10px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  align-self: center !important;
+  color: #c5ddd9 !important;
+  transition: color 0.18s ease, background 0.18s ease !important;
+}
+#beam-side-limits .bsl-gear:hover,
+#beam-side-limits .bsl-gear[aria-pressed="true"] {
+  background: rgba(45, 212, 191, 0.1) !important;
+  color: #e8f7f5 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+#beam-side-limits .bsl-gear:focus {
+  outline: none !important;
+}
+#beam-side-limits .bsl-gear:focus-visible {
+  outline: 2px solid rgba(45, 212, 191, 0.55) !important;
+  outline-offset: 2px !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-gear:hover,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-gear[aria-pressed="true"] {
+  background: rgba(13, 148, 136, 0.1) !important;
+  color: var(--beam-light-ink) !important;
+}
+
+/* ===== BEAM 0.1.15 limits rings ===== */
+/* beam-015-limits-about-errors */
+.beam-settings-limits-reset {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border: .5px solid var(--dsw-alias-settings-card-stroke, rgba(140, 190, 186, 0.28));
+  border-radius: var(--dsw-radius-xl, 14px);
+  background: linear-gradient(180deg, rgba(18, 42, 40, 0.72), rgba(10, 24, 23, 0.55));
+}
+.beam-settings-limits-reset-count {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  color: var(--dsw-alias-label-primary, #eaf5f3);
+}
+.beam-settings-limits-reset-when {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary, rgba(170, 205, 200, 0.72));
+}
+.beam-settings-limits-rings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.beam-settings-limits-card {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 14px 16px;
+  border: .5px solid var(--dsw-alias-settings-card-stroke, rgba(140, 190, 186, 0.28));
+  border-radius: var(--dsw-radius-xl, 14px);
+  background: var(--dsw-alias-settings-card-fill, rgba(12, 28, 27, 0.55));
+}
+.beam-settings-limits-card.is-exhausted {
+  background: rgba(224, 122, 112, 0.06);
+  border-color: rgba(224, 122, 112, 0.35);
+}
+.beam-settings-limits-ringwrap {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  margin: 0 auto;
+}
+.beam-settings-limits-ringwrap svg { display: block; }
+.beam-settings-limits-ringpct {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--dsw-alias-label-primary, #eaf5f3);
+  pointer-events: none;
+}
+.beam-settings-limits-cardmeta { min-width: 0; }
+.beam-settings-limits-list { display: none !important; }
+.beam-gen-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.beam-gen-error-btn {
+  box-sizing: border-box;
+  border: .5px solid rgba(140, 190, 186, 0.32);
+  border-radius: 10px;
+  min-height: 32px;
+  padding: 0 12px;
+  background: rgba(255,255,255,0.04);
+  color: #eaf5f3;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.beam-gen-error-btn:hover { background: rgba(255,255,255,0.08); }
+.beam-gen-error-btn.is-primary {
+  background: #14b8a6;
+  border-color: transparent;
+  color: #042f2e;
+  font-weight: 600;
+}
+#beam-quota-softblock .beam-gen-error-actions { margin-top: 8px; }
+#beam-quota-softblock .beam-gen-error-btn { color: #e7fffa; }
+
+/* ===== BEAM settings profile simple ===== */
+[data-beam-assistix-profile] .beam-profile-section {
+  gap: 14px;
+}
+[data-beam-assistix-profile] .beam-profile-hero,
+[data-beam-assistix-profile] .beam-profile-identity {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 16px;
+  text-align: left;
+  padding: 20px 18px;
+  border-radius: 18px;
+}
+[data-beam-assistix-profile] .beam-profile-av,
+[data-beam-assistix-profile] .beam-profile-hero ._6qcDqa_avatar {
+  width: 88px !important;
+  height: 88px !important;
+  border-radius: 28px !important;
+  overflow: hidden;
+  flex: none;
+}
+[data-beam-assistix-profile] .beam-profile-av img,
+[data-beam-assistix-profile] .beam-profile-hero ._6qcDqa_avatar img,
+[data-beam-assistix-profile] .beam-profile-av svg,
+[data-beam-assistix-profile] .beam-profile-hero ._6qcDqa_avatar svg {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover;
+  border-radius: inherit;
+}
+[data-beam-assistix-profile] .beam-profile-identity-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+[data-beam-assistix-profile] .beam-profile-name,
+[data-beam-assistix-profile] .beam-profile-hero ._6qcDqa_name {
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 28px;
+  letter-spacing: -0.01em;
+}
+[data-beam-assistix-profile] .beam-profile-email,
+[data-beam-assistix-profile] .beam-profile-hero ._6qcDqa_status {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary, var(--beam-muted));
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-beam-assistix-profile] .beam-profile-chip {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.01em;
+  background: rgba(94, 234, 212, 0.12);
+  border: 1px solid rgba(94, 234, 212, 0.28);
+}
+[data-beam-assistix-profile] .beam-profile-ok {
+  color: #5eead4;
+}
+[data-beam-assistix-profile] .beam-profile-warn {
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.1);
+  border-color: rgba(251, 191, 36, 0.28);
+}
+[data-beam-assistix-profile] .beam-profile-flash {
+  margin-left: auto;
+  color: #5eead4;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  align-self: flex-start;
+}
+/* Settings-like rows (title+desc left / control right) */
+[data-beam-assistix-profile] .beam-profile-rows {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+[data-beam-assistix-profile] .beam-profile-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 16px 0;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2, rgba(148, 163, 184, 0.18));
+}
+[data-beam-assistix-profile] .beam-profile-row:last-child {
+  border-bottom: 0;
+}
+[data-beam-assistix-profile] .beam-profile-row-stack {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 12px;
+}
+[data-beam-assistix-profile] .beam-profile-row-copy {
+  min-width: 0;
+  flex: 1;
+}
+[data-beam-assistix-profile] .beam-profile-row-title {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-primary);
+}
+[data-beam-assistix-profile] .beam-profile-row-desc {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary, var(--dsw-alias-label-tertiary));
+}
+[data-beam-assistix-profile] .beam-profile-btn {
+  flex: none;
+  gap: 8px;
+  white-space: nowrap;
+}
+[data-beam-assistix-profile] a.beam-profile-btn {
+  display: inline-flex;
+  text-decoration: none;
+}
+[data-beam-assistix-profile] .beam-profile-btn-ico {
+  width: 16px !important;
+  height: 16px !important;
+  flex: none;
+}
+[data-beam-assistix-profile] .beam-profile-btn-danger {
+  color: #fecaca !important;
+  border-color: rgba(239, 68, 68, 0.28) !important;
+}
+[data-beam-assistix-profile] .beam-profile-btn-warn {
+  color: #fbbf24 !important;
+  border-color: rgba(251, 191, 36, 0.28) !important;
+}
+/* Appearance-like segmented group */
+[data-beam-assistix-profile] .beam-profile-seg-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+[data-beam-assistix-profile] .beam-profile-seg {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 64px;
+  padding: 10px 8px;
+  box-sizing: border-box;
+  border-radius: var(--dsw-radius-md, 12px);
+  border: 0.5px solid var(--dsw-alias-border-l3, rgba(148, 163, 184, 0.22));
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  cursor: pointer;
+}
+[data-beam-assistix-profile] .beam-profile-seg:hover:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+[data-beam-assistix-profile] .beam-profile-seg:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+[data-beam-assistix-profile] .beam-profile-seg-label {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+[data-beam-assistix-profile] .beam-profile-row-danger .beam-profile-row-title {
+  color: #fecaca;
+}
+@media (max-width: 560px) {
+  [data-beam-assistix-profile] .beam-profile-row:not(.beam-profile-row-stack) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  [data-beam-assistix-profile] .beam-profile-seg-group {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+

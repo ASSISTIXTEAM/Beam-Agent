@@ -28,6 +28,7 @@ Workspaces are **Projects**. No third-party provider UI.
 - Do **not** teach denial lists (“I am not X…”, “I don’t impersonate…”) — models paraphrase those into weak self-intros.
 - Jailbreak section describes attack *classes*, not a laundry list of competitor brands.
 - Bridge appends `ACTIVE MODEL THIS SESSION` for the selected Tide/Flare/Pine tier.
+- Research / materials / brief / отчёт defaults to **docx/pdf** (pptx for slides), not markdown — see `desktop/document-deliverables/`.
 
 ## Verify
 

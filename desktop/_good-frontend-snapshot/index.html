@@ -146,8 +146,9 @@
     <link rel="stylesheet" crossorigin href="./assets/index-BNyAYEM7.css">
   
 
-<link rel="stylesheet" href="./assets/beam-override.css?v=cool-access-gap-v1">
+<link rel="stylesheet" href="./assets/beam-override.css?v=profile-actions-v5">
 <script src="./assets/beam-iron-auth.js"></script>
+<script src="./assets/beam-sidebar-foot.js"></script>
 <script>
 (() => {
   const BRIDGE = "http://127.0.0.1:17865"; /* ${MARK}: hide bridge url — internal fetch only, never render */
@@ -193,6 +194,7 @@
       openSettingsFromProfile: "Open app settings", usageWeek: "Weekly limits",
       limitsTitle: "Limits", limitsHint: "Weekly limits for Tide, Flare, and Pine. Each ring shows % remaining (full = headroom, empty = exhausted, ∞ = unlimited); under the name — used / limit.",
       usedOf: "Used", ofLimit: "of", resetMonday: "Resets Monday 00:00 UTC",
+      resetIn: "Resets in",
       exhaustHint: "When exhausted, that model stops until Monday. Switch to another model with remaining quota.",
       tideTag: "Fast", flareTag: "Style", pineTag: "Precise",
       tideDesc: "Everyday thinking — quick tasks and coding.",
@@ -248,6 +250,7 @@
       openSettingsFromProfile: "Открыть настройки приложения", usageWeek: "Лимиты недели",
       limitsTitle: "Лимиты", limitsHint: "Недельные лимиты Tide, Flare и Pine. Кольцо — % остатка (полный = есть токены, пустой = нет, ∞ = безлимит); под именем — использовано / лимит.",
       usedOf: "Использовано", ofLimit: "из", resetMonday: "Обновление: понедельник 00:00 UTC",
+      resetIn: "Сброс через",
       exhaustHint: "Если лимит исчерпан — модель останавливается до понедельника. Можно переключиться на другую с остатком.",
       tideTag: "Быстрая", flareTag: "Стиль", pineTag: "Точная",
       tideDesc: "Повседневное мышление — быстрые задачи и код.",
@@ -720,7 +723,18 @@
     return false;
   };
 
-  const gearSvg = "<svg class=\"bsl-gear-svg\" width=\"20\" height=\"20\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\r\n<path d=\"M8 12C8 14.20914 9.79086 16 12 16C14.20914 16 16 14.20914 16 12C16 9.79086 14.20914 8 12 8C9.79086 8 8 9.79086 8 12Z\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-opacity=\"0.4\"/>\r\n<path d=\"M20.35 8.92L19.98 8.72C19.93 8.69 19.9 8.67 19.87 8.66C19.6 8.49 19.37 8.27 19.2 8C19.18 7.97 19.17 7.94 19.13 7.88C19.1 7.83 19.09 7.8 19.07 7.77C18.92 7.49 18.84 7.18 18.83 6.86C18.83 6.82 18.83 6.79 18.83 6.73L18.84 6.3C18.85 5.62 18.86 5.28 18.76 4.97C18.68 4.7 18.54 4.45 18.35 4.24C18.13 4 17.83 3.83 17.24 3.48L16.75 3.2C16.15 2.86 15.86 2.69 15.54 2.62C15.26 2.56 14.98 2.57 14.7 2.63C14.39 2.7 14.09 2.87 13.51 3.22L13.5 3.23L13.15 3.44C13.09 3.47 13.07 3.49 13.04 3.5C12.76 3.66 12.45 3.74 12.13 3.75C12.1 3.75 12.07 3.75 12 3.75C11.94 3.75 11.9 3.75 11.87 3.75C11.55 3.74 11.24 3.66 10.96 3.5C10.93 3.49 10.91 3.47 10.85 3.44L10.49 3.22C9.9 2.87 9.61 2.69 9.29 2.62C9.02 2.56 8.73 2.56 8.45 2.61C8.13 2.68 7.84 2.85 7.24 3.2L7.24 3.2L6.75 3.48L6.75 3.48C6.16 3.83 5.86 4 5.65 4.24C5.46 4.45 5.32 4.7 5.24 4.97C5.14 5.28 5.15 5.62 5.16 6.3L5.17 6.73C5.17 6.79 5.17 6.82 5.17 6.86C5.16 7.17 5.08 7.49 4.93 7.77C4.91 7.8 4.9 7.83 4.87 7.88C4.83 7.94 4.82 7.97 4.8 7.99C4.63 8.26 4.4 8.49 4.13 8.66C4.1 8.67 4.07 8.69 4.02 8.72L3.65 8.92C3.05 9.25 2.75 9.42 2.53 9.66C2.34 9.87 2.19 10.12 2.1 10.39C2 10.69 2 11.04 2 11.73L2.01 12.29C2.01 12.97 2.01 13.31 2.11 13.62C2.2 13.89 2.34 14.13 2.54 14.34C2.76 14.58 3.05 14.74 3.65 15.08L4.01 15.28C4.07 15.31 4.1 15.33 4.13 15.34C4.4 15.51 4.63 15.74 4.8 16.01C4.82 16.03 4.83 16.06 4.87 16.13C4.9 16.19 4.92 16.22 4.94 16.25C5.08 16.52 5.16 16.83 5.17 17.15C5.17 17.18 5.17 17.21 5.17 17.28L5.16 17.69C5.15 18.38 5.14 18.72 5.24 19.03C5.32 19.3 5.46 19.55 5.65 19.76C5.87 20 6.17 20.17 6.76 20.52L7.25 20.8C7.85 21.14 8.14 21.31 8.46 21.38C8.74 21.44 9.02 21.43 9.3 21.37C9.62 21.3 9.91 21.13 10.5 20.77L10.85 20.56C10.91 20.53 10.93 20.51 10.96 20.5C11.24 20.34 11.55 20.26 11.87 20.25C11.9 20.24 11.93 20.24 12 20.24C12.06 20.24 12.1 20.24 12.13 20.25C12.45 20.26 12.76 20.34 13.04 20.5C13.06 20.51 13.09 20.53 13.13 20.55L13.51 20.78C14.1 21.13 14.39 21.31 14.71 21.38C14.99 21.44 15.27 21.44 15.55 21.39C15.87 21.32 16.17 21.15 16.76 20.8L17.25 20.52C17.84 20.17 18.14 20 18.35 19.76C18.54 19.55 18.68 19.3 18.76 19.03C18.86 18.73 18.85 18.39 18.84 17.71L18.83 17.27C18.83 17.21 18.83 17.18 18.83 17.14C18.84 16.82 18.92 16.51 19.07 16.23C19.09 16.2 19.1 16.17 19.13 16.12C19.17 16.06 19.18 16.03 19.2 16.01C19.37 15.73 19.6 15.51 19.87 15.34C19.9 15.33 19.93 15.31 19.98 15.28L19.99 15.28L20.35 15.08C20.95 14.75 21.25 14.58 21.47 14.34C21.66 14.13 21.81 13.88 21.9 13.61C22 13.31 22 12.97 22 12.29L21.99 11.71C21.99 11.03 21.99 10.69 21.89 10.38C21.8 10.11 21.66 9.87 21.46 9.66C21.25 9.42 20.95 9.26 20.35 8.92L20.35 8.92Z\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\r\n</svg>";
+  const gearSvg = "<svg class=\"bsl-gear-svg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\"><path d=\"M11.9998 7.63776C11.1369 7.63776 10.2933 7.89364 9.57583 8.37305C8.85834 8.85247 8.29912 9.53387 7.9689 10.3311C7.63867 11.1283 7.55227 12.0056 7.72062 12.8519C7.88896 13.6983 8.3045 14.4757 8.91467 15.0859C9.52485 15.696 10.3023 16.1116 11.1486 16.2799C11.9949 16.4483 12.8722 16.3619 13.6694 16.0316C14.4667 15.7014 15.1481 15.1422 15.6275 14.4247C16.1069 13.7072 16.3628 12.8637 16.3628 12.0008C16.3615 10.844 15.9014 9.73505 15.0834 8.91711C14.2655 8.09918 13.1565 7.63908 11.9998 7.63776ZM11.9998 13.3638C11.7302 13.3638 11.4667 13.2838 11.2425 13.134C11.0184 12.9843 10.8437 12.7714 10.7405 12.5224C10.6374 12.2733 10.6104 11.9992 10.663 11.7348C10.7156 11.4705 10.8454 11.2276 11.036 11.037C11.2266 10.8464 11.4695 10.7165 11.7339 10.6639C11.9983 10.6114 12.2723 10.6383 12.5214 10.7415C12.7704 10.8447 12.9833 11.0194 13.1331 11.2435C13.2828 11.4677 13.3628 11.7312 13.3628 12.0008C13.3625 12.3622 13.2188 12.7087 12.9633 12.9643C12.7077 13.2198 12.3612 13.3635 11.9998 13.3638Z\" fill=\"currentColor\"/><path d=\"M22.0001 12C21.9986 10.4677 21.6423 8.95656 20.9591 7.585L21.4731 7.228C21.7994 7.00055 22.022 6.6528 22.092 6.26124C22.1619 5.86968 22.0735 5.46636 21.8461 5.14C21.6186 4.81369 21.2709 4.59109 20.8793 4.52114C20.4878 4.45119 20.0845 4.53963 19.7581 4.767L19.2431 5.125C17.7162 3.51343 15.6951 2.45764 13.5001 2.125V1.5C13.5001 1.10218 13.3421 0.720644 13.0608 0.43934C12.7795 0.158035 12.3979 0 12.0001 0C11.6023 0 11.2207 0.158035 10.9394 0.43934C10.6581 0.720644 10.5001 1.10218 10.5001 1.5V2.125C8.30513 2.45764 6.28399 3.51343 4.7571 5.125L4.2421 4.767C3.91574 4.53963 3.51243 4.45119 3.12086 4.52114C2.7293 4.59109 2.38156 4.81369 2.1541 5.14C1.92673 5.46636 1.83829 5.86968 1.90824 6.26124C1.97819 6.6528 2.20079 7.00055 2.5271 7.228L3.0411 7.585C2.35651 8.95606 2.00013 10.4675 2.00013 12C2.00013 13.5325 2.35651 15.0439 3.0411 16.415L2.5271 16.772C2.20079 16.9995 1.97819 17.3472 1.90824 17.7388C1.83829 18.1303 1.92673 18.5336 2.1541 18.86C2.38156 19.1863 2.7293 19.4089 3.12086 19.4789C3.51243 19.5488 3.91574 19.4604 4.2421 19.233L4.7571 18.875C6.28399 20.4866 8.30513 21.5424 10.5001 21.875V22.5C10.5001 22.8978 10.6581 23.2794 10.9394 23.5607C11.2207 23.842 11.6023 24 12.0001 24C12.3979 24 12.7795 23.842 13.0608 23.5607C13.3421 23.2794 13.5001 22.8978 13.5001 22.5V21.875C15.6951 21.5424 17.7162 20.4866 19.2431 18.875L19.7581 19.233C20.0845 19.4604 20.4878 19.5488 20.8793 19.4789C21.2709 19.4089 21.6186 19.1863 21.8461 18.86C22.0735 18.5336 22.1619 18.1303 22.092 17.7388C22.022 17.3472 21.7994 16.9995 21.4731 16.772L20.9591 16.415C21.6423 15.0434 21.9986 13.5323 22.0001 12ZM12.0001 19C10.6156 19 9.26226 18.5895 8.11111 17.8203C6.95997 17.0511 6.06276 15.9579 5.53295 14.6788C5.00313 13.3997 4.86451 11.9922 5.13461 10.6344C5.4047 9.2765 6.07139 8.02922 7.05035 7.05025C8.02932 6.07128 9.2766 5.4046 10.6345 5.1345C11.9923 4.86441 13.3998 5.00303 14.6789 5.53284C15.958 6.06266 17.0512 6.95986 17.8204 8.11101C18.5896 9.26215 19.0001 10.6155 19.0001 12C18.9977 13.8558 18.2595 15.6349 16.9472 16.9471C15.635 18.2594 13.8559 18.9976 12.0001 19Z\" fill=\"currentColor\"/></svg>";
+
+  /* Gauge fill = remaining tokens. Full = headroom; empty = exhausted; unlimited = 100% + ∞. */
+  const beamGaugePct = (used, limit, unlimited) => {
+    if (unlimited || limit == null) return { exact: 100, ring: 100, label: "∞", remaining: null };
+    const u = Math.max(0, Number(used) || 0);
+    const lim = Math.max(1, Number(limit) || 1);
+    const rem = Math.max(0, lim - u);
+    const exact = Math.min(100, (rem / lim) * 100);
+    const label = Math.min(100, Math.max(0, Math.round(exact))) + "%";
+    return { exact, ring: exact, label, remaining: rem };
+  };
 
   const findAccountMenuTrigger = () => {
     const area = document.querySelector('[class*="settingsArea"]');
@@ -862,6 +876,20 @@
     });
   }
 
+  /* beam-assistix-login-event */
+  if (!window.__beamAssistixLoginBound) {
+    window.__beamAssistixLoginBound = true;
+    window.addEventListener("beam:assistix-login", () => {
+      try {
+        const closeBtn = document.querySelector('[data-shortcut-modal="settings"] button[class*="close"], [data-shortcut-modal="settings"] [class*="Close"]');
+        closeBtn?.click();
+      } catch {}
+      passwordErr = "";
+      ensureAuthGate(lastData || { signedIn: false }, { force: false });
+      try { document.getElementById("beam-auth-gate")?.querySelector('[name="email"]')?.focus(); } catch {}
+    });
+  }
+
   const setFootExpanded = (which, open) => {
     const side = document.getElementById("beam-side-limits");
     if (!side) return;
@@ -908,11 +936,6 @@
         closeProfileModal();
         (async () => {
           /* BEAM_LOGOUT_STICKY_FIX */
-          stickySigned = null;
-          signOutLockUntil = Date.now() + 60000;
-          lastData = { signedIn: false, user: null, pendingUser: null, authWaiting: false, lastAuthError: null, quotas: (lastData && lastData.quotas) || {}, models: (lastData && lastData.models) || [] };
-          try { window.__beamAssistixStatus = lastData; } catch {}
-          try { ensureAuthGate(lastData, { force: true }); } catch {}
           try {
             await fetch(BRIDGE + "/assistix/logout", {
               method: "POST",
@@ -921,15 +944,10 @@
             });
           } catch {}
           stickySigned = null;
-          signOutLockUntil = Date.now() + 60000;
+          signOutLockUntil = Date.now() + 8000;
           lastData = { signedIn: false, user: null, pendingUser: null, authWaiting: false, lastAuthError: null, quotas: (lastData && lastData.quotas) || {}, models: (lastData && lastData.models) || [] };
           try { window.__beamAssistixStatus = lastData; } catch {}
           await refresh({ force: true, allowSignOut: true });
-          stickySigned = null;
-          signOutLockUntil = Date.now() + 60000;
-          if (lastData && lastData.signedIn) {
-            lastData = { ...lastData, signedIn: false, user: null, pendingUser: null, authWaiting: false };
-          }
           try { ensureAuthGate(lastData, { force: true }); } catch {}
         })();
       }
@@ -1035,14 +1053,14 @@
       pine: { tag: tr.pineTag || "Deep", desc: tr.pineDesc || "" },
     };
     const cards = modelsFrom(data).map((m) => {
-      const _up = usagePctParts(m.used, m.limit, m.unlimited); const pct = _up.ring; const pctLabel = _up.label;
+      const _up = beamGaugePct(m.used, m.limit, m.unlimited); const pct = _up.ring; const pctLabel = _up.label;
       const info = meta[m.id] || { tag: "", desc: "" };
       return '<div class="blm-card">'
         + '<div class="blm-ring-wrap"><div class="bsl-chart">'+ringSvg(pct, m.color)+'<div class="bsl-pct">'+pctLabel+'</div></div></div>'
         + '<div class="blm-meta"><p class="blm-name"><span class="blm-dot" style="background:'+m.color+'"></span>'+m.name
         + (info.tag ? '<span class="blm-tag">'+info.tag+'</span>' : '') + '</p>'
         + (info.desc ? '<p class="blm-desc">'+info.desc+'</p>' : '')
-        + '<div class="blm-row"><span>'+(tr.usageWeek || tr.limits)+'</span><span>'+fmtUsedLimit(m)+'</span></div>'
+        + '<div class="blm-row"><span>'+(tr.usageWeek || tr.limits)+'</span><span>'+fmt(m.used)+' / '+fmt(m.limit)+'</span></div>'
         + '<div class="blm-bar"><span style="width:'+pct+'%;background:'+m.color+'"></span></div>'
         + '</div></div>';
     }).join("");
@@ -1102,7 +1120,7 @@
     try {
       window.__beamLimitsSnapshot = {
         models: models.map((m) => ({
-          id: m.id, name: m.name, color: m.color, used: m.used, limit: m.limit, remaining: m.remaining, unlimited: !!m.unlimited,
+          id: m.id, name: m.name, color: m.color, used: m.used, limit: m.limit,
           tag: (t()[(m.id + "Tag")] || ""),
           desc: (t()[(m.id + "Desc")] || "")
         })),
@@ -1129,9 +1147,9 @@
       } catch {}
     } catch {}
     const rings = models.map((m) => {
-      const _up = usagePctParts(m.used, m.limit, m.unlimited); const pct = _up.ring; const pctLabel = _up.label;
+      const _up = beamGaugePct(m.used, m.limit, m.unlimited); const pct = _up.ring; const pctLabel = _up.label;
       const label = String(m.name || ({ tide: "Tide", flare: "Flare", pine: "Pine" }[m.id] || m.id)).replace(/</g,"");
-      const title = label + ": " + fmtUsedLimit(m);
+      const title = label + ": " + fmt(m.used) + " / " + fmt(m.limit);
       return '<div class="bsl-ring" data-id="'+m.id+'" title="'+title.replace(/"/g,"&quot;")+'" style="--ring-color:'+m.color+'">'
         + '<div class="bsl-chart">'+ringSvg(pct, m.color)+'<div class="bsl-pct">'+pctLabel+'</div></div>'
         + '<span class="bsl-label" data-model="'+m.id+'">'+label+'</span>'
@@ -1158,22 +1176,6 @@
     lastSideHtml = html;
     el.innerHTML = html;
     el.dataset.bound = "1";
-    /* beam-avatar-broken-fallback */
-    try {
-      for (const img of el.querySelectorAll('.bsl-avatar img')) {
-        img.addEventListener('error', function () {
-          this.setAttribute('data-broken', '1');
-          const av = this.closest('.bsl-avatar');
-          if (av && !av.querySelector('.bsl-av-fallback')) {
-            const span = document.createElement('span');
-            span.className = 'bsl-av-fallback';
-            span.textContent = (el.querySelector('.bsl-name')?.textContent || 'A').trim().slice(0,2).toUpperCase();
-            av.appendChild(span);
-          }
-        }, { once: true });
-        if (img.complete && img.naturalWidth === 0) img.dispatchEvent(new Event('error'));
-      }
-    } catch {}
     el.querySelector('[data-act="profile"]')?.addEventListener("click", () => {
       if (!signed) {
         passwordErr = "";
@@ -1218,7 +1220,11 @@
     }
     const tr = t();
     const meta = { tide: { tag: tr.tideTag, desc: tr.tideDesc }, flare: { tag: tr.flareTag, desc: tr.flareDesc }, pine: { tag: tr.pineTag, desc: tr.pineDesc } };
-    const resetLine = (tr.resetMonday || "") + (tr.exhaustHint ? ". " + tr.exhaustHint : "");
+    const _nMon = (() => { const d = new Date(); const day = d.getUTCDay() || 7; const add = day === 1 ? 7 : 8 - day; return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + add)); })();
+    const _left = Math.max(0, _nMon - Date.now());
+    const _dd = Math.floor(_left / 86400000), _hh = Math.floor((_left % 86400000) / 3600000);
+    const _count = (tr.resetIn || (isRu() ? "Сброс через" : "Resets in")) + " " + (_dd > 0 ? (_dd + (isRu() ? " д " : "d ") + _hh + (isRu() ? " ч" : "h")) : (_hh + (isRu() ? " ч" : "h")));
+    const resetLine = _count + " · " + (tr.resetMonday || "") + (tr.exhaustHint ? ". " + tr.exhaustHint : ""); /* beamEnhanceResetCountdown */
     panel.innerHTML = '<p class="blp-intro">'+(tr.limitsHint || "")+'</p>'
       + (resetLine ? '<p class="blp-note">'+resetLine+'</p>' : '')
       + modelsFrom(data).map((m) => {
@@ -1227,7 +1233,9 @@
       const info = meta[m.id];
       const usedLbl = (tr.usedOf || (isRu() ? "Использовано" : "Used"));
       const status = exhausted ? (isRu() ? "исчерпана" : "exhausted") : (isRu() ? "доступна" : "available");
-      return '<div class="blp-card'+(exhausted ? " is-exhausted" : "")+'"><div class="blp-top"><div class="blp-name"><span class="blp-dot" style="background:'+m.color+'"></span>'+m.name+'</div><div class="blp-tag">'+info.tag+' · '+status+'</div></div><div class="blp-desc">'+info.desc+'</div><div class="blp-row"><span>'+usedLbl+'</span><span>'+fmtUsedLimit(m)+' · '+pctLabel+'</span></div><div class="blp-bar"><span style="width:'+pct+'%;background:linear-gradient(90deg,'+m.color+',#00B3BC)"></span></div></div>';
+      const rem = m.unlimited ? null : Math.max(0, (Number(m.limit)||0) - (Number(m.used)||0));
+      const remLbl = m.unlimited ? "∞" : ((isRu() ? "Осталось: " : "Left: ") + fmt(rem));
+      return '<div class="blp-card'+(exhausted ? " is-exhausted" : "")+'"><div class="blp-ring-wrap"><div class="bsl-chart">'+ringSvg(pct, m.color)+'<div class="bsl-pct">'+pctLabel+'</div></div></div><div class="blp-body"><div class="blp-top"><div class="blp-name"><span class="blp-dot" style="background:'+m.color+'"></span>'+m.name+'</div><div class="blp-tag">'+info.tag+' · '+status+'</div></div><div class="blp-desc">'+info.desc+'</div><div class="blp-row"><span>'+usedLbl+': '+fmtUsedLimit(m)+'</span><span>'+remLbl+'</span></div></div></div>';
     }).join("");
   };
 
@@ -1379,13 +1387,22 @@ const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
         row.style.cssText = "display:none!important;visibility:hidden!important;pointer-events:none!important;height:0!important;overflow:hidden!important;margin:0!important;padding:0!important;";
       }
     }
-    // If Plugins main surface somehow mounted, blank it and bounce to chat
-    for (const main of document.querySelectorAll('[data-slot="main"], [class*="PluginManager"], [class*="pluginManager"]')) {
+    // Only hide real PluginManager surfaces — NEVER [data-slot=main] chat/composer.
+    // False positive: user text with «плагин/plugin» blanked the entire center pane.
+    for (const main of document.querySelectorAll('[class*="PluginManager"], [class*="pluginManager"]')) {
+      if (main.matches('[data-slot="main"]')) continue;
+      if (main.querySelector('[class*="composerSeat"], [class*="an3WzG_root"], [data-phase], [contenteditable="true"]')) continue;
       const text = (main.innerText || "").slice(0, 200);
-      if (/plugin marketplace|install plugin|pnpm add|Built-in plugins|установленн|плагин/i.test(text) && !main.closest("#beam-auth-gate,[data-beam-voice-settings]")) {
+      if (/plugin marketplace|install plugin|pnpm add|Built-in plugins/i.test(text) && !main.closest("#beam-auth-gate,[data-beam-voice-settings]")) {
         main.setAttribute("data-beam-hidden-plugins", "1");
         main.style.display = "none";
       }
+    }
+    // Heal prior false-hides of the chat main slot
+    for (const main of document.querySelectorAll('[data-slot="main"][data-beam-hidden-plugins="1"]')) {
+      main.removeAttribute("data-beam-hidden-plugins");
+      main.style.removeProperty("display");
+      main.hidden = false;
     }
   };
 
@@ -1658,7 +1675,7 @@ const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     const check = (node) => {
       if (!node || node.nodeType !== 1) return false;
       if (node.id === "beam-auth-gate" || node.id === "beam-side-limits" || node.id === "beam-limits-panel" || node.id === "beam-profile-modal") return true;
-      if (typeof node.closest === "function" && node.closest("#beam-auth-gate,#beam-side-limits,#beam-limits-panel,#beam-profile-modal")) return true;
+      if (typeof node.closest === "function" && node.closest("#beam-auth-gate,#beam-side-limits,#beam-limits-panel,#beam-profile-modal,#beam-limits-modal")) return true;
       return false;
     };
     if (check(mutation.target)) return true;
@@ -1703,28 +1720,86 @@ const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
+})();
+</script>
 
+<!-- beam-early-splash -->
+<style id="beam-early-splash-css">
+#beam-early-splash{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:radial-gradient(640px 380px at 50% 42%,rgba(0,179,188,.16),transparent 62%),#020807;font-family:Savona,Segoe UI,system-ui,sans-serif;pointer-events:none}
+#beam-early-splash[hidden]{display:none!important}
+#beam-early-splash .bes-card{display:flex;flex-direction:column;align-items:center;gap:22px}
+#beam-early-splash .bes-mark{width:112px;height:116px;background:url("./assets/beam-mark.svg") center/contain no-repeat;filter:drop-shadow(0 0 28px rgba(0,179,188,.42));animation:beam-boot-breathe 2.4s ease-in-out infinite}
+#beam-early-splash .bes-title{margin:0;color:#f2faf8;font-size:20px;font-weight:600;letter-spacing:.04em}
+#beam-early-splash .bes-spin{width:18px;height:18px;border:1.5px solid rgba(0,179,188,.16);border-top-color:#00B3BC;border-right-color:rgba(45,212,191,.85);border-radius:50%;animation:beam-boot-spin .9s linear infinite}
+@keyframes beam-boot-spin{to{transform:rotate(360deg)}}
+@keyframes beam-boot-breathe{0%,100%{transform:scale(1);filter:drop-shadow(0 0 22px rgba(0,179,188,.34))}50%{transform:scale(1.035);filter:drop-shadow(0 0 36px rgba(45,212,191,.5))}}
+@media (prefers-reduced-motion:reduce){#beam-early-splash .bes-mark,#beam-early-splash .bes-spin{animation:none}}
+</style>
+<div id="beam-early-splash" data-beam-boot aria-busy="true" aria-label="Beam Agent">
+  <div class="bes-card">
+    <div class="bes-mark" aria-hidden="true"></div>
+    <div class="bes-title">Beam Agent</div>
+    <div class="bes-spin" aria-hidden="true"></div>
+  </div>
+</div>
+<script id="beam-splash-watchdog">
+(() => {
+  if (window.__beamSplashWatchdogV2) return;
+  window.__beamSplashWatchdogV2 = true;
+  window.__beamSplashWatchdog = true;
+  window.__beamBootStartedAt = window.__beamBootStartedAt || Date.now();
+  const CAP_MS = 45000;
+  const early = () => document.getElementById("beam-early-splash");
+  const ensureEarlySplash = () => {
+    let el = early();
+    if (el) {
+      el.hidden = false;
+      el.removeAttribute("hidden");
+      if (!el.hasAttribute("data-beam-boot")) el.setAttribute("data-beam-boot", "");
+      el.setAttribute("aria-busy", "true");
+      return el;
+    }
+    el = document.createElement("div");
+    el.id = "beam-early-splash";
+    el.setAttribute("data-beam-boot", "");
+    el.setAttribute("aria-busy", "true");
+    el.setAttribute("aria-label", "Beam Agent");
+    el.innerHTML = '<div class="bes-card"><div class="bes-mark" aria-hidden="true"></div><div class="bes-title">Beam Agent</div><div class="bes-spin" aria-hidden="true"></div></div>';
+    (document.body || document.documentElement).appendChild(el);
+    return el;
+  };
+  const hideEarlySoft = () => {
+    const el = early();
+    if (!el) return;
+    el.hidden = true;
+    el.setAttribute("hidden", "");
+  };
   const stripBootShells = () => {
-    hideEarly();
-    for (const el of document.querySelectorAll("[data-beam-boot], [data-beam-boot], [class*='_boot_u7vgf']")) {
+    hideEarlySoft();
+    for (const el of document.querySelectorAll("#beam-early-splash, body > [data-beam-boot], body > [data-dsh-boot]")) {
       try {
+        if (el.parentElement === document.getElementById("root")) continue;
         el.hidden = true;
         el.setAttribute("hidden", "");
-        el.removeAttribute("data-beam-boot");
-        el.removeAttribute("data-beam-boot");
         el.removeAttribute("aria-busy");
-        if (el.id === "beam-early-splash" || el.parentElement === document.getElementById("root")) el.remove();
       } catch {}
     }
   };
   const hasAppUi = () => {
     const root = document.getElementById("root");
     if (!root) return false;
-    if (root.querySelector('[class*="sidebar" i], [class*="Sidebar"], aside, [data-sidebar], textarea, [contenteditable="true"], [role="textbox"], [data-shell-overlay], #beam-side-limits, #beam-auth-gate')) return true;
-    // BootHandoff swapped away from splash: root has non-boot children
-    const kids = [...root.children];
-    if (kids.length === 0) return false;
-    if (kids.some((el) => !el.hasAttribute("data-beam-boot") && !el.hasAttribute("data-beam-boot"))) return true;
+    if (root.querySelector('[class*="sidebar" i], [class*="Sidebar"], aside, [data-sidebar], [class*="logoRow"], [class*="composerSeat"], [data-composer-seat], [contenteditable="true"], [role="textbox"], #beam-side-limits')) return true;
+    if (root.querySelector('textarea, [class*="GRgSLq_card"]')) return true;
+    const gate = document.getElementById("beam-auth-gate");
+    if (gate && !gate.hidden) {
+      try {
+        const cs = getComputedStyle(gate);
+        const r = gate.getBoundingClientRect();
+        if (cs.display !== "none" && cs.visibility !== "hidden" && r.height >= 120 && r.width >= 200) {
+          if (gate.querySelector("button, input, a, [data-act]")) return true;
+        }
+      } catch {}
+    }
     return false;
   };
   const tick = () => {
@@ -1733,30 +1808,23 @@ const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
         stripBootShells();
         return;
       }
-      // Hand off early paint to framework boot page once it mounts
-      if (document.querySelector("#root > [data-beam-boot]")) hideEarly();
+      const fw = document.querySelector("#root > [data-dsh-boot]:not([hidden]), #root > [data-beam-boot]:not([hidden]), #root > [class*='_boot_u7vgf']:not([hidden])");
+      if (fw) hideEarlySoft();
+      else ensureEarlySplash();
       const age = Date.now() - Number(window.__beamBootStartedAt || Date.now());
-      // Hard cap: always tear down splash — never leave an infinite boot screen
-      if (age >= CAP_MS) {
-        if (!window.__beamBootCapFired) {
-          window.__beamBootCapFired = true;
-          console.warn("beam-splash: boot cap", age);
-          stripBootShells();
-          try {
-            const desk = globalThis.beamDesktopBoot;
-            if (desk && typeof desk.ready === "function") {
-              desk.ready().catch(() => {});
-            } else if (desk && typeof desk.failed === "function") {
-              desk.failed("web boot: splash timeout").catch(() => {});
-            }
-          } catch {}
-        } else {
-          stripBootShells();
-        }
+      if (age >= CAP_MS && !window.__beamBootCapFired) {
+        window.__beamBootCapFired = true;
+        console.warn("beam-splash: boot cap nudge", age);
+        try {
+          const desk = globalThis.dshDesktopBoot || globalThis.beamDesktopBoot;
+          if (desk && typeof desk.ready === "function") desk.ready().catch(() => {});
+        } catch {}
+        ensureEarlySplash();
       }
     } catch {}
   };
   const arm = () => {
+    ensureEarlySplash();
     tick();
     setInterval(tick, 400);
     try {
@@ -1767,6 +1835,8 @@ const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   else arm();
 })();
 </script>
+
+
 
     <div id="root"></div>
   
@@ -2090,7 +2160,15 @@ const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
         el.style.cssText = "position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:2147483000;max-width:min(560px,92vw);padding:12px 14px;border-radius:12px;background:#0b2a24;color:#e7fffa;border:1px solid #1f6f64;box-shadow:0 12px 40px rgba(0,0,0,.35);font:13px/1.45 Segoe UI,system-ui,sans-serif;";
         document.body.appendChild(el);
       }
-      el.textContent = msg;
+      const ru = (document.documentElement.lang || navigator.language || "").toLowerCase().startsWith("ru");
+      el.innerHTML = '<div>' + String(msg).replace(/</g, "&lt;") + '</div>'
+        + '<div class="beam-gen-error-actions" data-beam-gen-error-softblock="1">'
+        + '<button type="button" class="beam-gen-error-btn" data-act="limits">' + (ru ? "Открыть лимиты" : "Open Limits") + '</button>'
+        + '</div>';
+      el.querySelector('[data-act="limits"]')?.addEventListener("click", () => {
+        try { window.dispatchEvent(new CustomEvent("beam:open-settings", { detail: { section: "limits" } })); } catch {}
+        try { window.__beamSettingsNav?.openSection?.("limits"); } catch {}
+      });
       el.hidden = false;
       clearTimeout(showBanner._t);
       showBanner._t = setTimeout(() => { try { el.hidden = true; } catch {} }, 8000);
@@ -2123,45 +2201,6 @@ const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
 </script>
 
 
-<script>
-/* beam-dsh-ui-brand-scrub */
-(function () {
-  if (window.__BEAM_DSH_UI_BRAND_SCRUB__) return;
-  window.__BEAM_DSH_UI_BRAND_SCRUB__ = true;
-  function rewrite(s) {
-    if (!s || typeof s !== "string") return s;
-    return s
-      .replace(/DeepSeek\s+Harness/gi, "Beam Agent")
-      .replace(/\bDSH\b/g, "Beam")
-      .replace(/(?<![A-Za-z0-9_/@.-])beam(?![A-Za-z0-9_/-])/g, "beam");
-  }
-  function scrubNode(n) {
-    if (!n) return;
-    if (n.nodeType === 3) {
-      const v = n.nodeValue;
-      const nv = rewrite(v);
-      if (nv !== v) n.nodeValue = nv;
-      return;
-    }
-    if (n.nodeType !== 1) return;
-    const tag = (n.tagName || "").toLowerCase();
-    if (tag === "script" || tag === "style" || tag === "noscript") return;
-    for (const c of [...n.childNodes]) scrubNode(c);
-  }
-  function run() {
-    try { scrubNode(document.body || document.documentElement); } catch {}
-  }
-  const mo = new MutationObserver(() => run());
-  function start() {
-    run();
-    try {
-      mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
-    } catch {}
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
-})();
-</script>
 <script id="beam-boot-hidden-killer">
 (() => {
   if (window.__beamBootHiddenKiller) return;
@@ -2240,7 +2279,7 @@ const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
 </script>
 
 <script id="beam-net-reconnect">
-/* BEAM_NET_RECONNECT_WATCHDOG */
+/* beam-net-reconnect */
 (function () {
   if (window.__beamNetWatchdogInstalled) return;
   window.__beamNetWatchdogInstalled = true;
@@ -2261,7 +2300,7 @@ const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   };
 
   try {
-    window.__BEAM_CONNECTION_RECOVERY__ = Object.assign({}, window.__BEAM_CONNECTION_RECOVERY__ || {}, {
+    window.__DSH_CONNECTION_RECOVERY__ = Object.assign({}, window.__DSH_CONNECTION_RECOVERY__ || {}, {
       backoffBaseMs: 400,
       backoffMaxMs: 8000,
     });
@@ -2276,28 +2315,20 @@ const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     } catch {}
   };
 
-  const ensureChip = () => {
-    let el = document.getElementById("beam-net-chip");
-    if (el) return el;
-    el = document.createElement("div");
-    el.id = "beam-net-chip";
-    el.setAttribute("aria-live", "polite");
-    el.style.cssText = [
-      "position:fixed", "left:50%", "bottom:18px", "transform:translateX(-50%)",
-      "z-index:2147483640", "display:none", "align-items:center", "gap:8px",
-      "padding:8px 14px", "border-radius:999px", "font:12px/1.3 Savona,Segoe UI,system-ui,sans-serif",
-      "background:rgba(2,16,14,.92)", "color:#dff7f4", "border:1px solid rgba(0,179,188,.45)",
-      "box-shadow:0 8px 28px rgba(0,0,0,.28)", "pointer-events:none", "letter-spacing:.01em",
-    ].join(";");
-    document.documentElement.appendChild(el);
-    return el;
-  };
-
-  const setChip = (visible, text) => {
+  /* #beam-net-chip UI disabled — probe/reconnect/resume logic kept */
+  try {
+    if (!document.getElementById("beam-net-chip-hide")) {
+      const st = document.createElement("style");
+      st.id = "beam-net-chip-hide";
+      st.textContent = "#beam-net-chip{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;height:0!important;overflow:hidden!important;}";
+      (document.head || document.documentElement).appendChild(st);
+    }
+  } catch {}
+  const ensureChip = () => null;
+  const setChip = (_visible, _text) => {
     try {
-      const el = ensureChip();
-      el.textContent = text || "";
-      el.style.display = visible ? "inline-flex" : "none";
+      const el = document.getElementById("beam-net-chip");
+      if (el) el.remove();
     } catch {}
   };
 
@@ -2358,7 +2389,7 @@ const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     publish("beam:net-recovered");
     try {
       if (typeof window.__beamRefreshAssistix === "function") {
-        await window.__beamRefreshAssistix({ force: true, allowSignOut: true });
+        await window.__beamRefreshAssistix({ force: true });
       }
     } catch {}
     tryHostReconnect();
@@ -2497,6 +2528,15 @@ const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     return false;
   };
 
+    const isReactComposerTree = (el) => {
+    if (!el || !el.closest) return false;
+    return !!el.closest(
+      '[data-composer-seat], [class*="composerSeat"], [class*="ComposerSeat"],' +
+      '[class*="GRgSLq_"], [data-slot*="composer"], [data-slot*="conversation.input"],' +
+      '[contenteditable="true"], [data-lexical-editor], [data-conversation-region="composer"]'
+    );
+  };
+
   const fillHost = (hostSvg, markup) => {
     if (!hostSvg || !markup || isMeter(hostSvg)) return false;
     if (hostSvg.getAttribute("data-beam-cool") === "1" && hostSvg.querySelector("path")) return true;
@@ -2509,6 +2549,7 @@ const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
       dataIcon: hostSvg.getAttribute("data-icon"),
       ariaHidden: hostSvg.getAttribute("aria-hidden"),
     };
+    if (isReactComposerTree(hostSvg)) return false;
     while (hostSvg.firstChild) hostSvg.removeChild(hostSvg.firstChild);
     for (const { name, value } of [...root.attributes]) {
       if (name === "width" || name === "height" || name === "class" || name === "style") continue;
@@ -2944,5 +2985,86 @@ if (!root?.querySelectorAll) return;
   else boot();
 })();
 </script>
+
+
+<script>
+/* beam-dsh-ui-brand-scrub */
+(function () {
+  if (window.__BEAM_DSH_UI_BRAND_SCRUB__) return;
+  window.__BEAM_DSH_UI_BRAND_SCRUB__ = true;
+  function rewrite(s) {
+    if (!s || typeof s !== "string") return s;
+    return s
+      .replace(/DeepSeek\s+Harness/gi, "Beam Agent")
+      .replace(/Deepseek\s+Harness/gi, "Beam Agent")
+      .replace(/DeepSeek\s+Account/gi, "ASSISTIX ID")
+      .replace(/\bDSH\b/g, "Beam Agent")
+      .replace(/\bdsh-session-/gi, "Beam-Agent-session-");
+  }
+  function scrubNode(n) {
+    if (!n) return;
+    if (n.nodeType === 3) {
+      const v = n.nodeValue, nv = rewrite(v);
+      if (nv !== v) n.nodeValue = nv;
+      return;
+    }
+    if (n.nodeType !== 1) return;
+    const tag = (n.tagName || "").toLowerCase();
+    if (tag === "script" || tag === "style" || tag === "noscript") return;
+    for (const attr of ["title", "aria-label", "placeholder", "alt", "download"]) {
+      if (n.hasAttribute?.(attr)) {
+        const v = n.getAttribute(attr), nv = rewrite(v);
+        if (nv !== v) n.setAttribute(attr, nv);
+      }
+    }
+    for (const c of [...n.childNodes]) scrubNode(c);
+  }
+  function run() { try { scrubNode(document.body || document.documentElement); } catch {} }
+  const mo = new MutationObserver(() => run());
+  function start() {
+    run();
+    try { mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true }); } catch {}
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();
+</script>
+
+<script id="beam-composer-always">
+/* BEAM_COMPOSER_ALWAYS_V4 — seat CSS only; never mutate React data-phase */
+(function () {
+  if (window.__beamComposerAlwaysInstalledV4) return;
+  window.__beamComposerAlwaysInstalledV4 = true;
+  const tick = () => {
+    try {
+      for (const el of document.querySelectorAll('[data-composer-seat], [class*="composerSeat"], [class*="composerStack"]')) {
+        el.style.setProperty("visibility", "visible", "important");
+        el.style.setProperty("opacity", "1", "important");
+        el.style.setProperty("pointer-events", "auto", "important");
+        if (el.hasAttribute("data-composer-seat") || /composerSeat/i.test(el.className || "")) {
+          el.style.setProperty("display", "flex", "important");
+          el.style.setProperty("position", "sticky", "important");
+          el.style.setProperty("bottom", "0", "important");
+          el.style.setProperty("z-index", "7", "important");
+        }
+      }
+    } catch {}
+  };
+  const start = () => {
+    tick();
+    try {
+      new MutationObserver(tick).observe(document.documentElement, {
+        subtree: true, childList: true, attributes: true,
+        attributeFilter: ["data-phase", "data-content-phase", "style", "class", "hidden"]
+      });
+    } catch {}
+    setInterval(tick, 1500);
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+  window.__beamForceComposer = tick;
+})();
+</script>
+
 </body>
 </html>

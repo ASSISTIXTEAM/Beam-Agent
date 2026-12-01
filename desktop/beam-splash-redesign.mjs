@@ -216,41 +216,75 @@ const EARLY_SPLASH_HTML = `<!-- ${EARLY_SPLASH_MARK} -->
 </div>
 <script id="beam-splash-watchdog">
 (() => {
-  if (window.__beamSplashWatchdog) return;
+  if (window.__beamSplashWatchdogV2) return;
+  window.__beamSplashWatchdogV2 = true;
   window.__beamSplashWatchdog = true;
   window.__beamBootStartedAt = window.__beamBootStartedAt || Date.now();
-  const CAP_MS = 8000;
+  const CAP_MS = 45000;
   const early = () => document.getElementById("beam-early-splash");
-  const hideEarly = () => {
+  const ensureEarlySplash = () => {
+    let el = early();
+    if (el) {
+      el.hidden = false;
+      el.removeAttribute("hidden");
+      if (!el.hasAttribute("data-beam-boot")) el.setAttribute("data-beam-boot", "");
+      el.setAttribute("aria-busy", "true");
+      return el;
+    }
+    el = document.createElement("div");
+    el.id = "beam-early-splash";
+    el.setAttribute("data-beam-boot", "");
+    el.setAttribute("aria-busy", "true");
+    el.setAttribute("aria-label", "Beam Agent");
+    el.innerHTML = '<div class="bes-card"><div class="bes-mark" aria-hidden="true"></div><div class="bes-title">Beam Agent</div><div class="bes-spin" aria-hidden="true"></div></div>';
+    (document.body || document.documentElement).appendChild(el);
+    return el;
+  };
+  const hideEarlySoft = () => {
     const el = early();
     if (!el) return;
     el.hidden = true;
     el.setAttribute("hidden", "");
-    el.removeAttribute("data-beam-boot");
-    el.removeAttribute("aria-busy");
-    try { el.remove(); } catch {}
+    // NEVER remove — empty root is worse than a hidden splash backup
   };
   const stripBootShells = () => {
-    hideEarly();
+    hideEarlySoft();
     for (const el of document.querySelectorAll("[data-dsh-boot], [data-beam-boot], [class*='_boot_u7vgf']")) {
       try {
+        if (el.id === "beam-early-splash") continue;
         el.hidden = true;
         el.setAttribute("hidden", "");
         el.removeAttribute("data-dsh-boot");
         el.removeAttribute("data-beam-boot");
         el.removeAttribute("aria-busy");
-        if (el.id === "beam-early-splash" || el.parentElement === document.getElementById("root")) el.remove();
+        if (el.parentElement === document.getElementById("root")) {
+          try { el.remove(); } catch {}
+        }
       } catch {}
+    }
+    const earlyEl = early();
+    if (earlyEl) {
+      earlyEl.hidden = true;
+      earlyEl.setAttribute("hidden", "");
+      earlyEl.removeAttribute("data-beam-boot");
+      earlyEl.removeAttribute("aria-busy");
     }
   };
   const hasAppUi = () => {
     const root = document.getElementById("root");
     if (!root) return false;
-    if (root.querySelector('[class*="sidebar" i], [class*="Sidebar"], aside, [data-sidebar], textarea, [contenteditable="true"], [role="textbox"], [data-shell-overlay], #beam-side-limits, #beam-auth-gate')) return true;
-    // BootHandoff swapped away from splash: root has non-boot children
-    const kids = [...root.children];
-    if (kids.length === 0) return false;
-    if (kids.some((el) => !el.hasAttribute("data-dsh-boot") && !el.hasAttribute("data-beam-boot"))) return true;
+    // Real shell only — do NOT treat arbitrary non-boot children as ready
+    if (root.querySelector('[class*="sidebar" i], [class*="Sidebar"], aside, [data-sidebar], [class*="logoRow"], textarea, [contenteditable="true"], [role="textbox"], #beam-side-limits')) return true;
+    const gate = document.getElementById("beam-auth-gate");
+    if (gate && !gate.hidden) {
+      try {
+        const cs = getComputedStyle(gate);
+        const r = gate.getBoundingClientRect();
+        if (cs.display !== "none" && cs.visibility !== "hidden" && r.height >= 120 && r.width >= 200) {
+          if (gate.querySelector("button, input, a, [data-act]")) return true;
+        }
+      } catch {}
+    }
     return false;
   };
   const tick = () => {
@@ -259,30 +293,27 @@ const EARLY_SPLASH_HTML = `<!-- ${EARLY_SPLASH_MARK} -->
         stripBootShells();
         return;
       }
-      // Hand off early paint to framework boot page once it mounts
-      if (document.querySelector("#root > [data-dsh-boot]")) hideEarly();
+      const fw = document.querySelector("#root > [data-dsh-boot]:not([hidden]), #root > [data-beam-boot]:not([hidden])");
+      if (fw) {
+        hideEarlySoft();
+      } else {
+        ensureEarlySplash();
+      }
       const age = Date.now() - Number(window.__beamBootStartedAt || Date.now());
-      // Hard cap: always tear down splash — never leave an infinite boot screen
-      if (age >= CAP_MS) {
-        if (!window.__beamBootCapFired) {
-          window.__beamBootCapFired = true;
-          console.warn("beam-splash: boot cap", age);
-          stripBootShells();
-          try {
-            const desk = globalThis.dshDesktopBoot;
-            if (desk && typeof desk.ready === "function") {
-              desk.ready().catch(() => {});
-            } else if (desk && typeof desk.failed === "function") {
-              desk.failed("web boot: splash timeout").catch(() => {});
-            }
-          } catch {}
-        } else {
-          stripBootShells();
-        }
+      // Cap only nudges host — NEVER blank the root before real UI
+      if (age >= CAP_MS && !window.__beamBootCapFired) {
+        window.__beamBootCapFired = true;
+        console.warn("beam-splash: boot cap nudge", age);
+        try {
+          const desk = globalThis.dshDesktopBoot || globalThis.beamDesktopBoot;
+          if (desk && typeof desk.ready === "function") desk.ready().catch(() => {});
+        } catch {}
+        ensureEarlySplash();
       }
     } catch {}
   };
   const arm = () => {
+    ensureEarlySplash();
     tick();
     setInterval(tick, 400);
     try {
@@ -370,6 +401,44 @@ function patchIndexJs(assetsDir) {
   };
 }
 
+function ensureAuthInjectorClosed(html) {
+  // CRITICAL: splash markup must NEVER land inside the ASSISTIX injector <script>.
+  // If `else start();` is followed by orphan JS / HTML instead of `})();</script>`,
+  // the injector dies with Unexpected token '<' and #beam-side-limits never mounts.
+  const broken =
+    /\r?\n  if \(document\.readyState === "loading"\) document\.addEventListener\("DOMContentLoaded", start\);\r?\n  else start\(\);\r?\n\r?\n  const stripBootShells = \(\) => \{[\s\S]*?\};\r?\n\r?\n\s*<!-- beam-early-splash -->/;
+  if (broken.test(html)) {
+    html = html.replace(
+      broken,
+      `\n  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);\n  else start();\n})();\n</script>\n\n    <!-- beam-early-splash -->`,
+    );
+  } else if (
+    html.includes("else start();") &&
+    html.includes("<!-- beam-early-splash -->") &&
+    !/else start\(\);\s*\}\)\(\);\s*<\/script>\s*<!-- beam-early-splash -->/.test(html)
+  ) {
+    html = html.replace(
+      /(else start\(\);\s*)([\s\S]*?)(\s*<!-- beam-early-splash -->)/,
+      (full, startLine, mid, splash) => {
+        if (/\}\)\(\);\s*<\/script>/.test(mid) && !/<!--|<\/?style|<\/?div/.test(mid)) return full;
+        return `${startLine}})();\n</script>\n\n    ${splash.trimStart()}`;
+      },
+    );
+  }
+  // If splash is missing but injector is still open through #root, close before #root.
+  if (
+    html.includes("else start();") &&
+    !html.includes("<!-- beam-early-splash -->") &&
+    /else start\(\);\s*(?:const stripBootShells[\s\S]*?)?<div id="root"><\/div>/.test(html)
+  ) {
+    html = html.replace(
+      /(else start\(\);\s*)(?:const stripBootShells = \(\) => \{[\s\S]*?\};\s*)?(<div id="root"><\/div>)/,
+      "$1})();\n</script>\n\n    $2",
+    );
+  }
+  return html;
+}
+
 function patchIndexHtml(webDist) {
   const htmlPath = path.join(webDist, "index.html");
   if (!fs.existsSync(htmlPath)) return { ok: false, reason: "missing html" };
@@ -390,20 +459,31 @@ function patchIndexHtml(webDist) {
     /\n\s*\};\s*\n\s*const hasAppUi = \(\) => \{[\s\S]*?if \(document\.readyState === "loading"\) document\.addEventListener\("DOMContentLoaded", arm\);\s*\n\s*else arm\(\);\s*\n\}\)\(\);\s*\n<\/script>/m,
     "\n  };\n",
   );
+  // Heal any prior smash where splash HTML sat inside the auth injector script.
+  html = ensureAuthInjectorClosed(html);
   if (!html.includes('<div id="root"></div>')) return { ok: false, reason: "no #root" };
   // Inject immediately before #root, outside any <script>
   if (!html.includes('id="beam-early-splash"')) {
+    // Ensure the ASSISTIX injector is closed before #root so splash lands outside JS.
+    if (/else start\(\);\s*<div id="root"><\/div>/.test(html)) {
+      html = html.replace(
+        /(else start\(\);\s*)(<div id="root"><\/div>)/,
+        "$1})();\n</script>\n\n    $2",
+      );
+    }
     html = html.replace(
       '<div id="root"></div>',
       EARLY_SPLASH_HTML + "\n    <div id=\"root\"></div>",
     );
   }
+  html = ensureAuthInjectorClosed(html);
   fs.writeFileSync(htmlPath, html);
   return {
     ok: true,
     hasEarly: html.includes("beam-early-splash"),
     hasWatchdog: html.includes("beam-splash-watchdog"),
     hasRenderLoop: html.includes("renderSide(lastData || { quotas: {} })"),
+    injectorClosed: /else start\(\);\s*\}\)\(\);\s*<\/script>/.test(html),
   };
 }
 

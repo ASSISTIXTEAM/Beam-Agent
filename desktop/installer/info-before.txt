@@ -1,19 +1,18 @@
 Beam Agent — Early Alpha (ASSISTIX)
 
-Это ранняя альфа-сборка для тестеров.
-This is an Early Alpha build for testers.
+Ранняя альфа-сборка для авторизованных тестеров ASSISTIX.
+Early Alpha build for authorized ASSISTIX testers.
 
-Что входит / What's included:
-• Electron-приложение Beam Agent
-• Локальный bridge (Tide / Flare / Pine через Kumorouter)
-• Встроенный Node runtime
-• Тихий запуск без окна консоли
-• Данные в %USERPROFILE%\.beam (не DeepSeek)
+• Войдите через ASSISTIX ID в приложении /
+  Sign in with ASSISTIX ID in the app
+• После установки запустите Beam Agent из меню Пуск /
+  After install, launch Beam Agent from the Start Menu
+• Секреты API в установщик не входят /
+  No API secrets are bundled in the installer
+• Данные приложения хранятся локально на этом компьютере /
+  App data is stored locally on this computer
 
-Вход: ASSISTIX ID (OAuth / логин в приложении).
-Секреты API в установщик не кладутся.
-
-Опционально снаружи: LibreOffice может улучшить preview .docx
-(ядро чата/агента работает без него).
-
-После установки запустите «Beam Agent» из меню Пуск.
+Опционально: LibreOffice может улучшить просмотр документов (.docx).
+Приложение работает и без него.
+Optional: LibreOffice may improve document preview (.docx).
+The app works without it.

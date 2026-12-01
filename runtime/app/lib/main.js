@@ -6855,7 +6855,7 @@ function platformClientHeaders(platform, client) {
 * @returns the region-tagged Platform locale for that language, `zh_CN` or `en_US`.
 */
 function platformWireLocale(locale) {
-	return locale.toLowerCase().split(/[-_]/)[0] === "zh" ? "zh_CN" : "en_US";
+	return locale.toLowerCase().split(/[-_]/)[0] === "ru" ? "ru_RU" : "en_US";
 }
 //#endregion
 //#region lib/types/client-metadata.js
@@ -6865,7 +6865,7 @@ function platformWireLocale(locale) {
 * @throws Error when the build carries no client version, instead of reporting a guessed one.
 */
 function desktopClientVersion() {
-	return "0.1.6";
+	return "0.1.18";
 }
 /**
 * Sample the Desktop client identity for one Platform request.
@@ -7786,9 +7786,10 @@ const ru = {
 /** Resolve Electron's locale to one shipped Desktop dictionary. */
 function resolveDesktopLocale(locale) {
 	const primary = String(locale || "en").toLowerCase().split(/[-_]/)[0];
-	if (primary === "ru") return { id: "ru", messages: ru };
-	if (primary === "zh") return { id: "zh-CN", messages: zh };
-	return { id: "en", messages: en };
+	return {
+		id: primary === "ru" ? "ru" : "en",
+		messages: en
+	};
 }
 /**
 * Choose a built-in dictionary from the shared preference, then ordered OS languages.
@@ -7798,12 +7799,14 @@ function resolveDesktopLocale(locale) {
 */
 function resolveDesktopStartupLocale(preference, languages) {
 	const selected = preference?.toLowerCase();
-	if (selected === "zh" || selected === "en" || selected === "ru") return resolveDesktopLocale(selected);
+	if (selected === "ru" || selected === "en") return resolveDesktopLocale(selected);
+	if (selected === "zh") return resolveDesktopLocale("en");
 	for (const language of languages) {
-		const primary = language.toLowerCase().split(/[-_]/)[0];
-		if (primary === "zh" || primary === "en" || primary === "ru") return resolveDesktopLocale(primary);
+		const primary = language.toLowerCase().split("-")[0];
+		if (primary === "ru") return resolveDesktopLocale("ru");
+		if (primary === "en") return resolveDesktopLocale("en");
 	}
-	return resolveDesktopLocale("ru");
+	return resolveDesktopLocale("en");
 }
 /** Replace named placeholders in one locale-owned message. */
 function formatDesktopMessage(message, values) {
@@ -8013,6 +8016,19 @@ var DesktopUpdateCoordinator = class {
 		this.updater.on("download-progress", this.onProgress);
 		this.updater.on("update-downloaded", this.onDownloaded);
 		this.updater.on("error", this.onError);
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -13350,6 +13366,35 @@ async function main() {
 				}, ms);
 			}
 		};
+		let restoreProbeTimer = null;
+		const probeBlankAfterRestore = (reason = "restore") => {
+			/* beam-restore-blank-heal: black frame can appear after minimize/restore without any reload event */
+			if (quitting || window.isDestroyed()) return;
+			const wc = window.webContents;
+			if (!wc || wc.isDestroyed()) return;
+			try { wc.invalidate(); } catch {}
+			if (restoreProbeTimer) clearTimeout(restoreProbeTimer);
+			restoreProbeTimer = setTimeout(() => {
+				if (quitting || window.isDestroyed() || wc.isDestroyed()) return;
+				const url = (() => { try { return wc.getURL?.() || ""; } catch { return ""; } })();
+				if (!url || url === "about:blank") {
+					remountApplication("restore-about-blank:" + reason);
+					return;
+				}
+				if (!url.startsWith("beam-app://app")) return;
+				wc.executeJavaScript(`(function(){
+					const root = document.getElementById("root");
+					const text = ((root && root.innerText) || (document.body && document.body.innerText) || "").trim();
+					const hasUi = !!(root && (root.childElementCount > 0 || text.length > 40 || root.querySelector("canvas,img,svg,input,textarea,[contenteditable],button,[role=textbox],[data-shell-overlay],#beam-side-limits,#beam-auth-gate")));
+					return { blank: !hasUi, textLen: text.length, href: location.href };
+				})()`, true).then((info) => {
+					if (info && info.blank) remountApplication("restore-blank-document:" + reason);
+				}).catch(() => {});
+			}, 180);
+		};
+		window.on("restore", () => probeBlankAfterRestore("restore"));
+		window.on("show", () => probeBlankAfterRestore("show"));
+		window.on("focus", () => probeBlankAfterRestore("focus"));
 		window.webContents.on("console-message", (details) => {
 			if (details.level !== "error") return;
 			/* beam-blank-syntax-remount */
