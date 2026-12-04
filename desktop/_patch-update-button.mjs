@@ -1,7 +1,15 @@
 /**
- * Inject profile-footer Update button + poll/apply + badges + critical modal
- * into beam/dsh web frontend copies.
+ * DEPRECATED — DO NOT RUN.
+ * This used to inject the Update button into the bottom profile foot
+ * (#beam-side-limits .bsl-update). Per user request the update affordance now
+ * lives ONLY at the top, right of «Beam Agent» in the sidebar logo row
+ * (see patch-0124-quiet-update.mjs, chip #beam-top-update). Running this file
+ * would reintroduce the bottom button, so it exits without patching anything.
+ * The critical-update modal logic it carried is superseded by the quiet
+ * update flow (bridge /assistix/update/apply).
  */
+console.error("_patch-update-button.mjs is deprecated: update button moved to top chip (patch-0124-quiet-update.mjs). No files patched.");
+process.exit(1);
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'

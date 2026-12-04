@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/i18n.php';
+require_once __DIR__ . '/kumo_free_fallback.php';
 require_once __DIR__ . '/models.php';
 require_once __DIR__ . '/persona.php';
 require_once __DIR__ . '/economy.php';
@@ -183,8 +184,8 @@ function acx_complete_openai_style(
     $ioKey = trim((string) ($cfg['ionet']['api_key'] ?? ''));
     $ioUrl = trim((string) ($cfg['ionet']['api_url'] ?? 'https://api.intelligence.io.solutions/api/v1/chat/completions'));
 
-    // Vision multipart на Kumo/Hub Chat Completions не принимается — уводим текст.
-    if ($strict && acx_messages_include_vision($messages)) {
+    // Multimodal: Hub/Kumo keep image_url parts. Only strip for true text-only endpoints.
+    if (acx_should_strip_vision($ep) && acx_messages_include_vision($messages)) {
         $messages = acx_messages_strip_vision_to_text($messages);
     }
 
@@ -381,7 +382,14 @@ function acx_curl_apply_outbound_proxy($ch): void
     }
 }
 
-function acx_http_post_json(string $url, array $json, array $headers, int $timeoutSec = 0): array
+/**
+ * Один HTTP-вызов без политики повторов.
+ *
+ * @param array<string, mixed> $json
+ * @param list<string> $headers
+ * @return array{result: array<string, mixed>, http_code: int, raw: string}
+ */
+function acx_http_post_json_once(string $url, array $json, array $headers, int $timeoutSec = 0): array
 {
     if ($timeoutSec <= 0) {
         $timeoutSec = acx_api_timeout();
@@ -404,32 +412,114 @@ function acx_http_post_json(string $url, array $json, array $headers, int $timeo
     $err = curl_error($ch);
     curl_close($ch);
     if ($resp === false) {
-        return ['error' => 'network: ' . $err];
+        return ['result' => ['error' => 'network: ' . $err], 'http_code' => $code, 'raw' => ''];
     }
     $decoded = json_decode((string) $resp, true);
     if (!is_array($decoded)) {
         if ($code === 451) {
-            return ['error' => 'http_451: NVIDIA blocked from this server IP (legal/geo). Use nvidia.http_proxy or nvidia.api_url relay.'];
+            return ['result' => ['error' => 'http_451: NVIDIA blocked from this server IP (legal/geo). Use nvidia.http_proxy or nvidia.api_url relay.'], 'http_code' => $code, 'raw' => (string) $resp];
         }
 
-        return ['error' => 'invalid_json_http_' . $code];
+        return ['result' => ['error' => 'invalid_json_http_' . $code], 'http_code' => $code, 'raw' => (string) $resp];
     }
     if ($code < 200 || $code >= 300) {
         $msg = (string) ($decoded['error']['message'] ?? $decoded['detail'] ?? json_encode($decoded, JSON_UNESCAPED_UNICODE));
 
-        return ['error' => 'http_' . $code . ': ' . mb_substr($msg, 0, 500)];
+        return ['result' => ['error' => 'http_' . $code . ': ' . mb_substr($msg, 0, 500)], 'http_code' => $code, 'raw' => (string) $resp];
     }
     if (isset($decoded['error']) && is_array($decoded['error'])) {
         $msg = (string) ($decoded['error']['message'] ?? json_encode($decoded['error'], JSON_UNESCAPED_UNICODE));
 
-        return ['error' => 'api_error: ' . mb_substr($msg, 0, 500)];
+        return ['result' => ['error' => 'api_error: ' . mb_substr($msg, 0, 500)], 'http_code' => $code, 'raw' => (string) $resp];
     }
 
-    return $decoded;
+    return ['result' => $decoded, 'http_code' => $code, 'raw' => (string) $resp];
 }
 
 /**
- * Kumo Chat Completions принимает только строковый content — вытаскиваем текст из vision parts.
+ * Нестримовый вызов модели с billing -> ":free" фолбэком (lib/kumo_free_fallback.php).
+ *
+ * Контракт для вызывающих не меняется: успех — разобранный ответ апстрима,
+ * неудача — ['error' => ...]. Если платный Kumorouter ответил «баланс пуст»,
+ * тот же запрос один раз повторяется моделью "<model>:free"; успех повтора
+ * возвращается как обычный ответ, неудача — ИСХОДНАЯ billing-ошибка
+ * (клиент замаскирует её сообщением про перегрузку, деньги не светятся).
+ *
+ * @param array<string, mixed> $json
+ * @param list<string> $headers
+ * @return array<string, mixed>
+ */
+function acx_http_post_json(string $url, array $json, array $headers, int $timeoutSec = 0): array
+{
+    $model = isset($json['model']) ? (string) $json['model'] : null;
+
+    // Кэш «баланс пуст»: платную модель не дёргаем, сразу free-кандидаты.
+    if ($model !== null && acx_billing_dead_cached($url)) {
+        $candidates = acx_billing_free_candidates($model, acx_billing_free_pool_for($model));
+        foreach ($candidates as $cand) {
+            $try = $json;
+            $try['model'] = $cand;
+            $attempt = acx_http_post_json_once($url, $try, $headers, $timeoutSec);
+            if (!isset($attempt['result']['error'])) {
+                return $attempt['result'];
+            }
+        }
+        if ($candidates !== []) {
+            return ['error' => 'http_402: The wallet cannot fund this request.'];
+        }
+    }
+
+    $first = acx_http_post_json_once($url, $json, $headers, $timeoutSec);
+    $result = $first['result'];
+    if (!isset($result['error'])) {
+        if ($model !== null && !str_ends_with(strtolower($model), ':free')) {
+            acx_billing_clear_dead($url);
+        }
+
+        return $result;
+    }
+
+    $candidates = $model !== null ? acx_billing_rotation_begin(
+        $url,
+        (int) $first['http_code'],
+        (string) $first['raw'],
+        $model,
+        acx_billing_free_candidates($model, acx_billing_free_pool_for($model))
+    ) : null;
+    foreach ($candidates ?? [] as $cand) {
+        $retryJson = $json;
+        $retryJson['model'] = $cand;
+        $retry = acx_http_post_json_once($url, $retryJson, $headers, $timeoutSec);
+        if (!isset($retry['result']['error'])) {
+            return $retry['result'];
+        }
+    }
+
+    // Free-кандидаты не дали ответ — исходная billing-ошибка наверх.
+    return $result;
+}
+
+/**
+ * Whether this endpoint must flatten multimodal parts to plain text.
+ * Assistix Hub + Kumo backends used by Beam are multimodal (image_input).
+ * The old strip-to-"[изображение]" path is what made Sight "blind".
+ *
+ * @param array{name?:string,strict?:bool,hub?:bool,url?:string} $ep
+ */
+function acx_should_strip_vision(array $ep): bool
+{
+    if (!empty($ep['hub']) || acx_is_assistix_hub_url((string) ($ep['url'] ?? ''))) {
+        return false;
+    }
+    $name = (string) ($ep['name'] ?? '');
+    if ($name === 'kumo' || $name === 'assistix-hub') {
+        return false;
+    }
+    // NVIDIA / other OpenAI-compat paths keep multipart content as-is.
+    return false;
+}
+/**
+ * Legacy text-only fallback: flatten vision parts to plain text (kept for rare upstreams that reject multipart).
  *
  * @param list<array<string,mixed>> $messages
  * @return list<array<string,mixed>>
@@ -459,7 +549,15 @@ function acx_messages_strip_vision_to_text(array $messages): array
             if ($type === 'text') {
                 $parts[] = (string) ($part['text'] ?? '');
             } elseif ($type === 'image_url') {
-                $parts[] = '[изображение]';
+                $url = '';
+                if (is_array($part['image_url'] ?? null)) {
+                    $url = (string) ($part['image_url']['url'] ?? '');
+                } elseif (is_string($part['image_url'] ?? null)) {
+                    $url = (string) $part['image_url'];
+                }
+                $parts[] = $url !== ''
+                    ? '[изображение прикреплено, но текущий текстовый канал его не передаёт — попросите повторить через Assistix Hub / Sight]'
+                    : '[изображение недоступно]';
             }
         }
         $out[] = [
@@ -943,7 +1041,8 @@ function acx_chat_stream_proxy(
     ?string &$accumulatedReasoning = null,
     int $timeoutSec = 0,
     int $keepaliveSec = 25,
-    ?callable $onPiece = null
+    ?callable $onPiece = null,
+    bool $isBillingFreeRetry = false
 ): bool {
     if ($key === '') {
         return false;
@@ -952,11 +1051,37 @@ function acx_chat_stream_proxy(
         $timeoutSec = acx_api_timeout($thinking);
     }
 
+    // Кэш «баланс пуст»: стрим сразу с free-кандидатов, без платной 402-попытки.
+    if (!$isBillingFreeRetry && acx_billing_dead_cached($url)) {
+        foreach (acx_billing_free_candidates($model, acx_billing_free_pool_for($model)) as $cand) {
+            $okCand = acx_chat_stream_proxy(
+                $url, $key, $cand, $messages, $temperature, $maxTokens, $thinking,
+                $accumulated, $accumulatedReasoning, $timeoutSec, $keepaliveSec, $onPiece, true
+            );
+            if ($okCand) {
+                return true;
+            }
+            if (trim((string) $accumulated) !== '' || trim((string) $accumulatedReasoning) !== '') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     $ep = acx_primary_chat_endpoint();
     $strict = !empty($ep['strict']) && (
         str_contains($url, 'kumorouter.com') || acx_is_assistix_hub_url($url) || !empty($ep['hub'])
     );
-    if ($strict) {
+    $epForVision = $ep;
+    $epForVision['url'] = $url;
+    if (acx_is_assistix_hub_url($url)) {
+        $epForVision['hub'] = true;
+        $epForVision['name'] = 'assistix-hub';
+    } elseif (str_contains($url, 'kumorouter.com')) {
+        $epForVision['name'] = 'kumo';
+    }
+    if (acx_should_strip_vision($epForVision)) {
         $messages = acx_messages_strip_vision_to_text($messages);
     }
 
@@ -977,6 +1102,9 @@ function acx_chat_stream_proxy(
     $payload = json_encode($body, JSON_UNESCAPED_UNICODE);
     $gotBytes = 0;
     $httpCode = 0;
+    // Тело неуспешного ответа (обычно приходит сразу и без контента):
+    // нужно классификатору billing-ошибок для ":free" фолбэка, клиенту не уходит.
+    $errBody = '';
     $buf = '';
     $lastKeepalive = time();
     if ($accumulated === null) {
@@ -1009,6 +1137,7 @@ function acx_chat_stream_proxy(
         CURLOPT_WRITEFUNCTION => static function ($ch, string $chunk) use (
             &$gotBytes,
             &$httpCode,
+            &$errBody,
             &$buf,
             &$accumulated,
             &$accumulatedReasoning,
@@ -1020,6 +1149,12 @@ function acx_chat_stream_proxy(
                 $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
             }
             if ($httpCode !== 200) {
+                // Копим только начало тела ошибки для классификации billing;
+                // клиенту оно не уходит, в лог тело не пишется.
+                if (strlen($errBody) < 8192) {
+                    $errBody .= substr($chunk, 0, 8192 - strlen($errBody));
+                }
+
                 return strlen($chunk);
             }
             // Ошибка/неуспех апстрима приходит обычно сразу и без контента:
@@ -1102,6 +1237,49 @@ function acx_chat_stream_proxy(
         $success = true;
     }
 
+    if ($success && !$isBillingFreeRetry && !str_ends_with(strtolower($model), ':free')) {
+        acx_billing_clear_dead($url);
+    }
+
+    // Billing -> бесплатная ротация (lib/kumo_free_fallback.php). Корректна
+    // только до начала выдачи: клиенту ещё не ушёл ни один токен, поэтому
+    // кандидаты по очереди не дадут дублей и видимой ошибки. Текст частично
+    // показан — не склеиваем мусор, честно возвращаем неуспех наверх.
+    // Один эпизод ротации на запрос — guard внутри rotation_begin.
+    if (!$success && !$isBillingFreeRetry && !$hasContent && !$hasReasoning) {
+        $candidates = acx_billing_rotation_begin(
+            $url,
+            $httpCode,
+            $errBody,
+            $model,
+            acx_billing_free_candidates($model, acx_billing_free_pool_for($model))
+        );
+        foreach ($candidates ?? [] as $cand) {
+            $okCand = acx_chat_stream_proxy(
+                $url,
+                $key,
+                $cand,
+                $messages,
+                $temperature,
+                $maxTokens,
+                $thinking,
+                $accumulated,
+                $accumulatedReasoning,
+                $timeoutSec,
+                $keepaliveSec,
+                $onPiece,
+                true
+            );
+            if ($okCand) {
+                return true;
+            }
+            // Кандидат успел что-то показать и лёг — дальше не склеиваем.
+            if (trim((string) $accumulated) !== '' || trim((string) $accumulatedReasoning) !== '') {
+                return true;
+            }
+        }
+    }
+
     return $success;
 }
 
@@ -1141,7 +1319,7 @@ function acx_stream_chat(
     $ioUrl = trim((string) ($cfg['ionet']['api_url'] ?? 'https://api.intelligence.io.solutions/api/v1/chat/completions'));
     $keepalive = (int) (acx_stream_timeout_config()['keepalive_interval'] ?? 25);
 
-    if ($strict) {
+    if (acx_should_strip_vision($ep)) {
         $messages = acx_messages_strip_vision_to_text($messages);
     }
 
@@ -1615,7 +1793,7 @@ function acx_complete_with_tools(
     foreach ($chain as $tryModel) {
         $body = [
             'model' => $tryModel,
-            'messages' => $strict ? acx_messages_strip_vision_to_text($messages) : $messages,
+            'messages' => acx_should_strip_vision($ep) ? acx_messages_strip_vision_to_text($messages) : $messages,
             'max_tokens' => $maxTokens,
             'temperature' => $temperature,
             'stream' => false,

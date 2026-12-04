@@ -33,6 +33,8 @@ FILES = [
     "auth/ping.php",
     "auth/restore.php",
     "lib/session.php",
+    "lib/ai.php",
+    "lib/kumo_free_fallback.php",
     "lib/models.php",
     "lib/oauth.php",
     "lib/projects.php",
@@ -43,6 +45,9 @@ FILES = [
     "assets/beam-app.js",
     "assets/beam-mark.svg",
     "assets/beam-wordmark.svg",
+    "agent-logo.png",
+    "agent-icon.png",
+    "beam/proxy.php",
     "storage/sessions/.htaccess",
     "storage/login_tickets/.htaccess",
     "storage/refresh_tokens/.htaccess",
@@ -145,6 +150,8 @@ def main() -> None:
 
     lint = (
         f"php -l {REMOTE}/api/bootstrap.php; "
+        f"php -l {REMOTE}/lib/ai.php; "
+        f"php -l {REMOTE}/lib/kumo_free_fallback.php; "
         f"php -l {REMOTE}/api/bridge.php; "
         f"php -l {REMOTE}/lib/session.php; "
         f"php -l {REMOTE}/lib/cloud_workspace.php; "

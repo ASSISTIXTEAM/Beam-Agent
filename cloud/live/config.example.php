@@ -33,6 +33,17 @@ return [
      * Kumo Router — legacy direct LLM/image (OpenAI-compatible).
      * getenv CHAT_KUMO_API_KEY / KUMO_API_KEY или строка ниже. Ключ только на сервере.
      */
+    /**
+     * Billing -> ":free" фолбэк для прямых вызовов Kumorouter (lib/kumo_free_fallback.php).
+     * Когда баланс Kumo пуст (402 insufficient_wallet_balance), сервер один раз
+     * повторяет запрос той же моделью с суффиксом ":free" — прозрачно для клиента.
+     * exclude_models: модели, у которых бесплатного варианта нет.
+     * Env-оверрайд: ASSISTIX_KUMO_FREE_FALLBACK=0 выключает целиком.
+     */
+    'kumo_free_fallback' => [
+        'enabled' => true,
+        'exclude_models' => [],
+    ],
     'kumo' => [
         'api_key' => '',
         'api_url' => 'https://api.kumorouter.com/v1/chat/completions',

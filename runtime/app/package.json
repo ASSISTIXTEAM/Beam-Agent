@@ -1,7 +1,7 @@
 {
   "name": "@assistix/beam-agent-desktop",
   "description": "Beam Agent — Assistix desktop AI agent (Early Alpha)",
-  "version": "0.1.18",
+  "version": "0.1.30",
   "private": true,
   "license": "MIT",
   "type": "module",

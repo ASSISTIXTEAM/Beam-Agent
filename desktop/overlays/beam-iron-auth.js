@@ -196,8 +196,10 @@
   let busy = false;
   let consecutiveFails = 0;
   let everConfirmed = readSticky();
+  let signedOutStreak = 0; /* beam-0129-boot-comfort */
 
   const applySigned = (user) => {
+    signedOutStreak = 0; /* beam-0129-boot-comfort */
     consecutiveFails = 0;
     everConfirmed = true;
     writeSticky(true, user || null);
@@ -205,6 +207,14 @@
   };
 
   const applySignedOut = () => {
+    /* beam-0129-boot-comfort: a sticky/ever-confirmed session needs TWO consecutive
+       authoritative sign-out answers before the gate may appear — one
+       startup-blip "signedIn:false" must never flash the login wall. */
+    if (everConfirmed || readSticky()) {
+      signedOutStreak += 1;
+      if (signedOutStreak < 2) { unlock(); return; }
+    }
+    signedOutStreak = 0;
     consecutiveFails = 0;
     everConfirmed = false;
     writeSticky(false);
@@ -318,7 +328,7 @@
       firstPollDone = true;
     };
     safePoll();
-    setInterval(safePoll, 2000);
+    setInterval(safePoll, 8000); /* beam-ui-perf-0120 */
     window.addEventListener("focus", () => {
       if (firstPollDone) safePoll();
     });

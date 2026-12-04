@@ -192,6 +192,27 @@ const BOOT_CSS = `/* ===== BEAM boot splash ===== */
 #beam-early-splash[hidden] {
   display: none !important;
 }
+
+/* beam-0129-boot-comfort: light-theme splash (html[data-beam-boot-theme] set pre-paint) */
+html[data-beam-boot-theme="light"] [data-dsh-boot],
+html[data-beam-boot-theme="light"] [data-beam-boot],
+html[data-beam-boot-theme="light"] [class*="_boot_u7vgf"],
+html[data-beam-boot-theme="light"] #beam-early-splash {
+  --dsh-boot-label-primary: #0a2422 !important;
+  --dsh-boot-label-secondary: #4a6562 !important;
+  --dsh-boot-bg: #eef5f4 !important;
+  --dsw-alias-bg-base: #eef5f4 !important;
+  --dsw-alias-label-primary: #0a2422 !important;
+  background:
+    radial-gradient(640px 380px at 50% 42%, rgba(0, 179, 188, 0.13), transparent 62%),
+    #eef5f4 !important;
+  color: #0a2422 !important;
+}
+html[data-beam-boot-theme="light"] [data-dsh-boot] [class*="_wordmark_"],
+html[data-beam-boot-theme="light"] [class*="_boot_u7vgf"] [class*="_wordmark_"],
+html[data-beam-boot-theme="light"] #beam-early-splash .bes-title {
+  color: #0a2422 !important;
+}
 `;
 
 const EARLY_SPLASH_MARK = "beam-early-splash";
@@ -199,6 +220,9 @@ const EARLY_SPLASH_HTML = `<!-- ${EARLY_SPLASH_MARK} -->
 <style id="beam-early-splash-css">
 #beam-early-splash{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:radial-gradient(640px 380px at 50% 42%,rgba(0,179,188,.16),transparent 62%),#020807;font-family:Savona,Segoe UI,system-ui,sans-serif;pointer-events:none}
 #beam-early-splash[hidden]{display:none!important}
+html[data-beam-boot-theme="light"] #beam-early-splash{background:radial-gradient(640px 380px at 50% 42%,rgba(0,179,188,.13),transparent 62%),#eef5f4}
+html[data-beam-boot-theme="light"] #beam-early-splash .bes-title{color:#0a2422}
+html[data-beam-boot-theme="light"] #beam-early-splash .bes-spin{border-color:rgba(10,36,34,.14);border-top-color:#00B3BC;border-right-color:rgba(0,150,158,.8)}
 #beam-early-splash .bes-card{display:flex;flex-direction:column;align-items:center;gap:22px}
 #beam-early-splash .bes-mark{width:112px;height:116px;background:url("./assets/beam-mark.svg") center/contain no-repeat;filter:drop-shadow(0 0 28px rgba(0,179,188,.42));animation:beam-boot-breathe 2.4s ease-in-out infinite}
 #beam-early-splash .bes-title{margin:0;color:#f2faf8;font-size:20px;font-weight:600;letter-spacing:.04em}
@@ -512,23 +536,7 @@ function patchMain(mainPath) {
     }
   }
 
-  // Cap blank remounts for bootstuck — one soft try, then stop (no flicker loop)
-  if (!s.includes("beam-bootstuck-noflicker")) {
-    const remountStart = "const remountApplication = (why) => {\n\t\t\t/* beam-blank-nofatal: soft remount with cooldown — never sticky void, never crash dialog */\n\t\t\tif (quitting || window.isDestroyed()) return;";
-    const remountNeu = `const remountApplication = (why) => {
-			/* beam-blank-nofatal: soft remount with cooldown — never sticky void, never crash dialog */
-			/* beam-bootstuck-noflicker */
-			if (quitting || window.isDestroyed()) return;
-			if (String(why || "").includes("blank-document") && blankFailRecoveries >= 1) {
-				console.warn("desktop blank-recover: stop flicker after bootstuck", why);
-				return;
-			}`;
-    if (s.includes(remountStart)) {
-      s = s.split(remountStart).join(remountNeu);
-      n++;
-    }
-  }
-
+  // beam-black-never-forever-splash-guard: DO NOT inject permanent blank-document remount kill-switch (caused forever-black UI)
   // Earlier blank watch probes so stuck splash is capped sooner
   if (s.includes("const delays = [8000, 18000, 32000];") && !s.includes("beam-splash-fast-delays")) {
     s = s.replace(

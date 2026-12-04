@@ -1,13 +1,56 @@
+/* beam-computer-use-beta */
 import { createRequire } from "node:module";
 import { mkdir, readFile, readdir, rename, rm, unlink, writeFile } from "node:fs/promises";
 import { basename, delimiter, dirname, extname, isAbsolute, join, normalize, resolve, sep, win32 } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BrowserWindow, Menu, Notification, Tray, WebContentsView, app, clipboard, dialog, ipcMain, nativeImage, nativeTheme, net, powerMonitor, protocol, session, shell, systemPreferences } from "electron";
+import { BrowserWindow, Menu, Notification, Tray, WebContentsView, app, clipboard, dialog, ipcMain, nativeImage, nativeTheme, net, powerMonitor, protocol, session, shell, systemPreferences, desktopCapturer, screen } from "electron";
+/* beam-computer-use-beta:import */
+import { createComputerUseController } from "./beam-computer-use/controller.mjs";
 /* BEAM_AUMID_EARLY: Windows jump-list / taskbar name — must run before any BrowserWindow */
 try {
 	app.setName("Beam Agent");
 	if (process.platform === "win32") app.setAppUserModelId("Assistix.BeamAgent");
 } catch {}
+/* beam-ui-perf-0120-gpu: keep HW accel on; help compositor on Windows GPUs that hit the blocklist */
+try {
+	if (!app.isReady()) {
+		app.commandLine.appendSwitch("ignore-gpu-blocklist");
+		app.commandLine.appendSwitch("enable-gpu-rasterization");
+		app.commandLine.appendSwitch("enable-zero-copy");
+		app.commandLine.appendSwitch("enable-features", "CanvasOopRasterization");
+	}
+} catch {}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 import { cpus, homedir, totalmem, userInfo } from "node:os";
 import { appendFileSync, closeSync, existsSync, fsyncSync, lstatSync, mkdirSync, openSync, readFile as readFile$1, readFileSync, readdirSync, readlinkSync, realpathSync, renameSync, rmSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
@@ -6865,7 +6908,7 @@ function platformWireLocale(locale) {
 * @throws Error when the build carries no client version, instead of reporting a guessed one.
 */
 function desktopClientVersion() {
-	return "0.1.18";
+	return "0.1.29";
 }
 /**
 * Sample the Desktop client identity for one Platform request.
@@ -7317,7 +7360,8 @@ var DesktopBackendController = class {
 	*/
 	start(prepare) {
 		if (this.closed) return Promise.reject(/* @__PURE__ */ new Error("desktop backend is closed"));
-		if (this.stopping !== void 0) return Promise.reject(/* @__PURE__ */ new Error("desktop backend is stopping"));
+		/* beam-host-inactive-0121: wait for in-flight stop instead of rejecting — remount/boot-rev race */
+		if (this.stopping !== void 0) return this.stopping.then(() => this.start(prepare));
 		if (this.pending !== void 0) return this.pending;
 		if (this.current.phase === "ready") return Promise.resolve();
 		const previous = this.attempt;
@@ -7854,7 +7898,8 @@ function desktopUpdateChannel(manifest) {
 	if (typeof manifest !== "object" || manifest === null) throw new Error("desktop update: invalid application manifest");
 	if (!("beamDesktopUpdateChannel" in manifest)) return "nightly";
 	const channel = manifest.beamDesktopUpdateChannel;
-	if (channel !== "nightly" && channel !== "latest") throw new Error("desktop update: invalid packaged channel");
+	if (channel !== "nightly" && channel !== "latest" && channel !== "beta") throw new Error("desktop update: invalid packaged channel");
+	/* beam-0124-quiet-update:beta-channel */
 	return channel;
 }
 //#endregion
@@ -7985,7 +8030,7 @@ var DesktopUpdateCoordinator = class {
 		this.updater.autoDownload = false;
 		this.updater.autoInstallOnAppQuit = false;
 		this.updater.channel = channel;
-		this.updater.allowPrerelease = channel === "nightly" || String(channel).includes("alpha") || String(channel).includes("early");
+		this.updater.allowPrerelease = channel === "nightly" || channel === "beta" || String(channel).includes("alpha") || String(channel).includes("early"); /* beam-0124-quiet-update:prerelease */
 		this.updater.allowDowngrade = false;
 		try {
 			this.updater.disableDifferentialDownload = true;
@@ -8016,6 +8061,37 @@ var DesktopUpdateCoordinator = class {
 		this.updater.on("download-progress", this.onProgress);
 		this.updater.on("update-downloaded", this.onDownloaded);
 		this.updater.on("error", this.onError);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -12204,6 +12280,7 @@ function createWindow(preload, show = false, primary = false) {
 	const window = new BrowserWindow({
 		width: 1280,
 		height: 820,
+		backgroundColor: chromeFallbackFill(), /* beam-0129-boot-comfort: window matches theme before first paint */
 		minWidth: 520,
 		minHeight: 600,
 		show,
@@ -12234,7 +12311,9 @@ function createWindow(preload, show = false, primary = false) {
 			sandbox: true,
 			webSecurity: true,
 			webviewTag: primary,
-			devTools: true
+			devTools: true,
+			/* beam-ui-perf-0120: keep compositor/rAF alive while partially occluded — prevents "5 FPS" typing */
+			backgroundThrottling: false
 		}
 	});
 	/* BEAM_NATIVE_APP_CHROME: lock title */
@@ -12569,8 +12648,33 @@ async function main() {
 			inspectQuit: () => host.inspectQuit()
 		};
 	}, (state) => {
-		if (state.phase === "error") reportFatal(state.failure, "host");
-		else if (!shuttingDown) backendReady = state.phase === "ready";
+		/* beam-host-inactive-0121: soft-recover remount/shutdown races — never crash-dialog on INACTIVE_EFFECT */
+		if (state.phase === "error") {
+			const msg = String(state.failure?.message || state.failure || "");
+			const soft = /INACTIVE_EFFECT|inactive context|desktop host stopped|desktop backend is stopping|Desktop Host is unavailable/i.test(msg);
+			if (soft && !shuttingDown && !quitting) {
+				globalThis.__beamSoftHostRecoveries = (globalThis.__beamSoftHostRecoveries || 0) + 1;
+				const n = globalThis.__beamSoftHostRecoveries;
+				if (n <= 4) {
+					console.warn("desktop host soft-recover:", msg.slice(0, 160), "attempt", n);
+					const delay = Math.min(4000, 400 * n);
+					setTimeout(() => {
+						if (shuttingDown || quitting) return;
+						backend.start(prepareHostEnvironment).then(() => {
+							if (mainWindow && !mainWindow.isDestroyed()) navigateMain(applicationUrl).catch(() => {});
+						}).catch((e) => {
+							console.warn("desktop host soft-recover failed", e);
+							if (n >= 4) reportFatal(e, "host");
+						});
+					}, delay);
+					return;
+				}
+			}
+			reportFatal(state.failure, "host");
+		} else if (!shuttingDown) {
+			backendReady = state.phase === "ready";
+			if (state.phase === "ready") globalThis.__beamSoftHostRecoveries = 0;
+		}
 	});
 	const updateErrors = /* @__PURE__ */ new WeakMap();
 	const showUpdateFailure = (state) => {
@@ -12734,11 +12838,62 @@ async function main() {
 			resolve();
 		});
 	});
-	protocol.handle(SCHEME, (request) => {
+/* beam-media-range-v1: Range streaming for sidebar media preview (main process) */
+async function beamMediaRangeResponse(request, url) {
+	if (url.pathname !== "/api/file") return void 0;
+	if (request.method !== "GET" && request.method !== "HEAD") return void 0;
+	const filePath = url.searchParams.get("path");
+	if (filePath === null || filePath.length === 0) return new Response(null, { status: 400 });
+	if (filePath.includes("\0") || !isAbsolute(filePath) || /^[/\\]{2}/.test(filePath)) return new Response(null, { status: 400 });
+	const types = { mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", mov: "video/quicktime", mkv: "video/x-matroska", ogv: "video/ogg", mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", oga: "audio/ogg", opus: "audio/opus", m4a: "audio/mp4", aac: "audio/aac", flac: "audio/flac", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", bmp: "image/bmp", ico: "image/x-icon", svg: "image/svg+xml", avif: "image/avif" };
+	const type = types[extname(filePath).slice(1).toLowerCase()];
+	if (type === void 0) return void 0;
+	const fsMod = createRequire(import.meta.url)("node:fs");
+	let info;
+	try { info = fsMod.statSync(filePath); } catch { return new Response(null, { status: 404 }); }
+	if (!info.isFile()) return new Response(null, { status: 403 });
+	const size = info.size;
+	const headers = { "content-type": type, "accept-ranges": "bytes", "cache-control": "private, no-store", "x-content-type-options": "nosniff" };
+	if (request.method === "HEAD") { headers["content-length"] = String(size); return new Response(null, { headers }); }
+	let start = 0;
+	let end = size - 1;
+	let status = 200;
+	const range = request.headers.get("range");
+	if (range !== null) {
+		const m = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+		if (m === null || (m[1] === "" && m[2] === "")) return new Response(null, { status: 416, headers: { ...headers, "content-range": `bytes */${size}` } });
+		if (m[1] === "") {
+			const suffix = Number(m[2]);
+			if (!suffix) return new Response(null, { status: 416, headers: { ...headers, "content-range": `bytes */${size}` } });
+			start = Math.max(0, size - suffix);
+		} else {
+			start = Number(m[1]);
+			if (m[2] !== "") end = Number(m[2]);
+		}
+		if (start >= size || end < start) return new Response(null, { status: 416, headers: { ...headers, "content-range": `bytes */${size}` } });
+		end = Math.min(end, size - 1);
+		status = 206;
+		headers["content-range"] = `bytes ${start}-${end}/${size}`;
+	}
+	headers["content-length"] = String(Math.max(0, end - start + 1));
+	if (size === 0) return new Response(null, { status, headers });
+	const nodeStream = fsMod.createReadStream(filePath, { start, end });
+	try { request.signal?.addEventListener("abort", () => { try { nodeStream.destroy(); } catch {} }, { once: true }); } catch {}
+	const { Readable } = createRequire(import.meta.url)("node:stream");
+	return new Response(Readable.toWeb(nodeStream), { status, headers });
+}
+		protocol.handle(SCHEME, (request) => {
 		const url = new URL(request.url);
 		if (url.hostname === "shell") return serveWebDocument(request, join(app.getAppPath(), "renderer"));
 		if (url.hostname === "app") {
 			if (url.pathname === "/" || url.pathname === "/index.html" || url.pathname.startsWith("/assets/") || ["/favicon.svg", "/manifest.webmanifest"].includes(url.pathname)) return serveWebDocument(request, join(resources.dsh || resources.beam, "node_modules", "@assistix", "beam-web-frontend", "dist")); /* BEAM_DSH_ALIAS */
+			if (url.pathname === "/api/file") {
+				return beamMediaRangeResponse(request, url).then((media) => {
+					if (media !== void 0) return media;
+					if (backend.host === void 0 || hostUrl === void 0 || hostCookie === void 0) return new Response(null, { status: 503 });
+					return forwardWebRequest(request, hostUrl, hostCookie);
+				});
+			}
 			if (backend.host === void 0 || hostUrl === void 0 || hostCookie === void 0) return Promise.resolve(new Response(null, { status: 503 }));
 			return forwardWebRequest(request, hostUrl, hostCookie);
 		}
@@ -12774,19 +12929,34 @@ async function main() {
 	});
 	/* beam-finish-blank-boot */ let webBootRecoveries = 0;
 	let webBootLastAt = 0;
-	ipcMain.handle(DESKTOP_IPC.bootFailed, (event, message) => {
+	ipcMain.handle(DESKTOP_IPC.bootFailed, async (event, message) => {
 		assertDesktopSender(event, ["app"]);
 		if (event.sender !== mainWindow?.webContents || event.senderFrame !== event.sender.mainFrame) throw new Error("beam desktop: rejected startup failure from a non-primary frame");
 		if (typeof message !== "string") throw new Error("beam desktop: startup failure must be text");
 		if (/HTML did not preload|client-modules|web boot:|boot readiness is missing|__ModuleLoader__/i.test(message)) { /* beam-blank-boot-widen */
 			const now = Date.now();
-			if (now - webBootLastAt > 15000) webBootRecoveries = 0;
+			if (now - webBootLastAt > 20000) webBootRecoveries = 0;
 			webBootLastAt = now;
 			webBootRecoveries += 1;
 			console.warn("desktop web-boot recoverable:", message, "attempt", webBootRecoveries);
 			try {
 				const wc = mainWindow?.webContents;
 				if (!wc || wc.isDestroyed()) return;
+				/* beam-host-inactive-0121: only real plugin-rev / batch failures — not telemetry "N entries did not activate" */
+				const staleRev = /could not load|plugins\/\?\?|client-modules:|SlotAssembly|plugin-404|stale-rev|batch-404/i.test(message);
+				/* beam-boot-rev-recover: reload alone cannot heal stale host plugin revs after live patches */
+				if (staleRev && webBootRecoveries <= 3) {
+					console.warn("desktop web-boot: restarting Desktop Host to resync plugin revs");
+					hostUrl = void 0;
+					hostCookie = void 0;
+					injections = void 0;
+					try { await backend.stop(); } catch (e) { console.warn("desktop web-boot: host stop", e); }
+					try { await backend.start(prepareHostEnvironment); } catch (e) { console.warn("desktop web-boot: host restart failed", e); }
+					const target = typeof applicationUrl !== "undefined" && applicationUrl ? String(applicationUrl) : "beam-app://app/";
+					navigation = void 0;
+					try { await wc.loadURL(target); } catch { try { wc.reload(); } catch {} }
+					return;
+				}
 				/* beam-bootfail-noflicker */
 				if (webBootRecoveries <= 2) wc.reload();
 				else { console.warn("desktop web-boot: stop auto-reload to avoid flicker", message); return; }
@@ -13268,7 +13438,78 @@ async function main() {
 			window.setFullScreen(false);
 		} else window.hide();
 	};
+
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	/* beam-computer-use-beta:init */
+	try {
+		if (!globalThis.__beamComputerUse) {
+			const __cuAssets = join(app.getAppPath(), "renderer", "computer-use");
+			globalThis.__beamComputerUse = createComputerUseController({
+				app,
+				BrowserWindow,
+				ipcMain,
+				dialog,
+				clipboard,
+				desktopCapturer,
+				screen,
+				userData: app.getPath("userData"),
+				getMainWindow: () => mainWindow,
+				assetsDir: __cuAssets,
+			});
+			console.log("[beam-computer-use-beta] initialized");
+		}
+	} catch (error) {
+		console.warn("[beam-computer-use-beta] init failed", error);
+	}
 	const createMainWindow = () => {
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
 		const window = createWindow(appPreload, false, true);
 		mainWindow = window;
 		browserGuests.bind(window, (guest, name) => shortcuts.attachGuest(window, guest, name));
@@ -13308,36 +13549,90 @@ async function main() {
 		/* beam-blank-window-harden: recover blank / failed loads instead of sticky empty chrome */
 		let blankFailRecoveries = 0;
 		let blankFailLastAt = 0;
+		/* beam-blank-live-ui-0127: live-UI watchdog — hollow shell heals, cap decays, hung renderer heals */
+		const beamBlankLog = (msg) => { try { appendFileSync(join(app.getPath("logs"), "blank-watchdog.log"), new Date().toISOString() + " " + String(msg).slice(0, 320) + "\n"); } catch {} };
+		const BEAM_LIVE_UI_PROBE = "(function(){\nconst root = document.getElementById(\"root\");\nif (!root) return { blank: true, empty: true, textLen: 0, why: \"no-root\" };\nconst vis = (el) => { if (!el) return false; try { const cs = getComputedStyle(el); if (cs.display === \"none\" || cs.visibility === \"hidden\") return false; const r = el.getBoundingClientRect(); return r.width >= 40 && r.height >= 24; } catch (e) { return false; } };\nlet bootVisible = false;\ntry { for (const el of document.querySelectorAll(\"[data-beam-boot]:not([hidden]),[data-beam-boot-spinner]:not([hidden]),[data-beam-splash],#beam-splash,.beam-splash,#beam-early-splash\")) { if (vis(el)) { bootVisible = true; break; } } } catch (e) {}\nconst bootAge = Date.now() - Number(window.__beamBootStartedAt || Date.now());\nif (bootVisible && bootAge < 10000 && !window.__beamSplashLocked) return { blank: false, booting: true, textLen: -1 };\nif (root.querySelector(\"#beam-auth-gate,.beam-auth-gate,[data-beam-auth-gate],#beam-iron-gate\")) return { blank: false, auth: true, healthy: true, textLen: -1 };\nconst text = ((root.innerText) || (document.body && document.body.innerText) || \"\").trim();\nif (/ASSISTIX ID|Sign in with ASSISTIX|Войдите через ASSISTIX/i.test(text)) return { blank: false, auth: true, healthy: true, textLen: text.length };\nif (root.querySelector(\"textarea,[contenteditable=true],[role=textbox],#beam-side-limits,[class*=sidebar i],[class*=Sidebar],aside,[role=tree],[data-composer-seat],[role=dialog],video,canvas\")) return { blank: false, empty: false, healthy: true, textLen: text.length };\nconst empty = root.childElementCount === 0;\nif (empty) return { blank: true, empty: true, textLen: 0, why: \"empty-root\" };\nif (text.length < 40) return { blank: true, empty: false, hollow: true, textLen: text.length, why: \"hollow-root\" };\nreturn { blank: false, settling: true, healthy: true, textLen: text.length };\n})()";
 		const remountApplication = (why) => {
+			/* beam-black-never-forever: never permanently stop remounting blank shell */
+			/* beam-black-never-forever-v2: soft remount + Desktop Host restart on stale plugin rev */
 			/* beam-blank-nofatal: soft remount with cooldown — never sticky void, never crash dialog */
-			/* beam-bootstuck-noflicker */
+			/* beam-remount-loop-0122: hard stop remount storms — session cap, settle grace, no auth/splash false positives */
 			if (quitting || window.isDestroyed()) return;
-			if (String(why || "").includes("blank-document") && blankFailRecoveries >= 1) {
-				console.warn("desktop blank-recover: stop flicker after bootstuck", why);
+			const now = Date.now();
+			const whyStr = String(why || "");
+			globalThis.__beamRemountSession = globalThis.__beamRemountSession || { count: 0, lastAt: 0, cooledUntil: 0 };
+			const sess = globalThis.__beamRemountSession;
+			/* beam-blank-live-ui-0127: consecutive-failure cap only — a healthy UI / 10 quiet min resets it */
+			if (now - (sess.lastAt || 0) > 600000) { sess.count = 0; sess.cooledUntil = 0; }
+			if (now < (sess.cooledUntil || 0)) {
+				console.warn("desktop blank-recover: cooled", whyStr.slice(0, 80));
 				return;
 			}
-			const now = Date.now();
-			if (now - blankFailLastAt < 5000) return;
-			if (now - blankFailLastAt > 45000) blankFailRecoveries = 0;
+			if (!window.__beamCreatedAt) window.__beamCreatedAt = now;
+			const age = now - window.__beamCreatedAt;
+			const softWhy = /empty-root:interval|blank-document|restore-blank|about-blank|console:|did not activate|boot order|web boot:|preload-error/i.test(whyStr);
+			if (softWhy && age < 25000) {
+				console.warn("desktop blank-recover: settle-skip", whyStr.slice(0, 80), "age", age);
+				return;
+			}
+			if ((sess.count || 0) >= 3) {
+				/* beam-blank-live-ui-0127: cooldown expired -> one retry allowed; blank is never permanent */
+				if ((sess.cooledUntil || 0) > 0 && now >= sess.cooledUntil) { sess.count = 2; sess.cooledUntil = 0; }
+				else {
+					sess.cooledUntil = now + 120000;
+					console.warn("desktop blank-recover: max remounts — cooldown 120s", whyStr.slice(0, 80));
+					beamBlankLog("cooldown-120s " + whyStr.slice(0, 120));
+					return;
+				}
+			}
+			if (now - (sess.lastAt || 0) < 8000 && (sess.count || 0) > 0) return;
+			if (now - blankFailLastAt > 60000) blankFailRecoveries = 0;
+			if (now - blankFailLastAt < 8000 && blankFailRecoveries > 0) return;
 			blankFailLastAt = now;
 			blankFailRecoveries += 1;
-			console.warn("desktop blank-recover:", why, "attempt", blankFailRecoveries);
+			sess.count = (sess.count || 0) + 1;
+			sess.lastAt = now;
+			console.warn("desktop blank-recover:", whyStr.slice(0, 120), "attempt", blankFailRecoveries, "session", sess.count);
+			beamBlankLog("recover " + whyStr.slice(0, 120) + " attempt=" + blankFailRecoveries + " session=" + sess.count);
 			const wc = window.webContents;
 			if (!wc || wc.isDestroyed()) return;
 			const target = typeof applicationUrl !== "undefined" && applicationUrl ? String(applicationUrl) : "beam-app://app/";
-			setTimeout(() => {
+			/* beam-remount-loop-0122: Host restart ONLY for genuine plugin-rev failures — never splash/interval/telemetry */
+			const needHost = backendReady && /plugin-404|SlotAssembly|plugins\/\?\?|batch-404|stale-rev/i.test(whyStr) && !/interval|blank-document|restore|about-blank|console:|did not activate|boot order|web boot:/i.test(whyStr);
+			try { window.__beamBusyUntil = Date.now() + 20000; } catch {}
+			const go = async () => {
 				if (quitting || window.isDestroyed() || wc.isDestroyed()) return;
 				try {
+					let didHost = false;
+					if (needHost && blankFailRecoveries <= 2) {
+						console.warn("desktop blank-recover: restarting Desktop Host (", whyStr.slice(0, 80), ")");
+						hostUrl = void 0;
+						hostCookie = void 0;
+						injections = void 0;
+						try { await backend.stop(); } catch (e) { console.warn("desktop blank-recover: host stop", e); }
+						try { await backend.start(prepareHostEnvironment); } catch (e) { console.warn("desktop blank-recover: host start", e); }
+						didHost = true;
+					}
 					navigation = void 0;
-					wc.loadURL(target).catch(() => { try { wc.reload(); } catch {} });
+					try { wc.invalidate(); } catch {}
+					const url = (() => { try { return wc.getURL?.() || ""; } catch { return ""; } })();
+					/* beam-remount-loop-0122: prefer reload once — loadURL only for about:blank or after Host restart */
+					if (didHost || !url || url === "about:blank") {
+						await wc.loadURL(target).catch(() => { try { wc.reload(); } catch {} });
+					} else {
+						try { wc.reload(); } catch { await wc.loadURL(target).catch(() => {}); }
+					}
 				} catch {
 					try { wc.reload(); } catch {}
 				}
-			}, blankFailRecoveries === 1 ? 300 : Math.min(6000, 800 * blankFailRecoveries));
+			};
+			setTimeout(() => { go().catch(() => {}); }, blankFailRecoveries === 1 ? 400 : Math.min(8000, 1500 * blankFailRecoveries));
 		};
 		const scheduleBlankWatch = () => {
+			/* beam-remount-loop-0122: slow blank watch — never remount during splash/auth settle */
 			if (quitting || window.isDestroyed()) return;
-			const delays = [5000, 12000, 20000]; /* beam-splash-fast-delays */
+			try { window.__beamBusyUntil = Date.now() + 25000; } catch {}
+			const delays = [25000, 45000];
 			for (const ms of delays) {
 				setTimeout(() => {
 					if (quitting || window.isDestroyed()) return;
@@ -13349,26 +13644,15 @@ async function main() {
 						return;
 					}
 					if (!url.startsWith("beam-app://app")) return;
-					wc.executeJavaScript(`(function(){
-						const root = document.getElementById("root");
-						const boot = document.querySelector("[data-beam-boot]:not([hidden]), [data-beam-boot-spinner]:not([hidden]), [data-beam-boot]:not([hidden])");
-						const text = ((root && root.innerText) || (document.body && document.body.innerText) || "").trim();
-						const started = Number(window.__beamBootStartedAt || (window.__beamBootStartedAt = Date.now()));
-						const age = Date.now() - started;
-						if (boot && text.length >= 8 && age < 12000) return { blank: false, booting: true, textLen: text.length };
-						if (boot && text.length >= 8 && age >= 12000) return { blank: true, bootingStuck: true, textLen: text.length }; /* beam-bootstuck-cap */
-						const hasUi = !!(root && (root.childElementCount > 0 || text.length > 40 || root.querySelector("canvas,img,svg,input,textarea,[contenteditable],button,[role=textbox],[data-shell-overlay],#beam-side-limits,#beam-auth-gate")));
-						const emptyRoot = !root || root.childElementCount === 0;
-						return { blank: emptyRoot || !hasUi, href: location.href, textLen: text.length };
-					})()`, true).then((info) => {
-						if (info && info.blank) remountApplication("blank-document");
+					wc.executeJavaScript(BEAM_LIVE_UI_PROBE, true).then((info) => {
+						if (info && info.blank) remountApplication("empty-root:blank-document:" + (info.why || "empty"));
 					}).catch(() => {});
 				}, ms);
 			}
 		};
 		let restoreProbeTimer = null;
 		const probeBlankAfterRestore = (reason = "restore") => {
-			/* beam-restore-blank-heal: black frame can appear after minimize/restore without any reload event */
+			/* beam-restore-blank-heal + beam-black-never-forever-v2 + beam-remount-loop-0122 */
 			if (quitting || window.isDestroyed()) return;
 			const wc = window.webContents;
 			if (!wc || wc.isDestroyed()) return;
@@ -13378,38 +13662,223 @@ async function main() {
 				if (quitting || window.isDestroyed() || wc.isDestroyed()) return;
 				const url = (() => { try { return wc.getURL?.() || ""; } catch { return ""; } })();
 				if (!url || url === "about:blank") {
-					remountApplication("restore-about-blank:" + reason);
+					remountApplication("empty-root:restore-about-blank:" + reason);
 					return;
 				}
 				if (!url.startsWith("beam-app://app")) return;
-				wc.executeJavaScript(`(function(){
-					const root = document.getElementById("root");
-					const text = ((root && root.innerText) || (document.body && document.body.innerText) || "").trim();
-					const hasUi = !!(root && (root.childElementCount > 0 || text.length > 40 || root.querySelector("canvas,img,svg,input,textarea,[contenteditable],button,[role=textbox],[data-shell-overlay],#beam-side-limits,#beam-auth-gate")));
-					return { blank: !hasUi, textLen: text.length, href: location.href };
-				})()`, true).then((info) => {
-					if (info && info.blank) remountApplication("restore-blank-document:" + reason);
+				wc.executeJavaScript(BEAM_LIVE_UI_PROBE, true).then((info) => {
+					if (info && info.blank) {
+						/* beam-blank-live-ui-0127: confirm after 2.5s — session-switch transients must not remount */
+						setTimeout(() => {
+							if (quitting || window.isDestroyed() || wc.isDestroyed()) return;
+							wc.executeJavaScript(BEAM_LIVE_UI_PROBE, true).then((again) => {
+								if (again && again.blank) remountApplication("empty-root:restore-blank:" + reason + ":" + (again.why || "empty"));
+							}).catch(() => {});
+						}, 2500);
+					}
 				}).catch(() => {});
-			}, 180);
+			}, 800);
 		};
 		window.on("restore", () => probeBlankAfterRestore("restore"));
 		window.on("show", () => probeBlankAfterRestore("show"));
-		window.on("focus", () => probeBlankAfterRestore("focus"));
+		/* beam-ui-perf-0120-focus: do not executeJavaScript(innerText) on every focus — that freezes typing */
+		let __beamFocusProbeAt = 0;
+		const probeBlankOnFocusCheap = (reason) => {
+			const now = Date.now();
+			if (now - __beamFocusProbeAt < 10000) return;
+			__beamFocusProbeAt = now;
+			probeBlankAfterRestore(reason);
+		};
+		window.on("focus", () => probeBlankOnFocusCheap("focus"));
+		app.on("browser-window-focus", (_e, win) => { if (win === window) probeBlankOnFocusCheap("visibility"); });
 		window.webContents.on("console-message", (details) => {
-			if (details.level !== "error") return;
-			/* beam-blank-syntax-remount */
-			if (/SyntaxError|Unexpected number|Unexpected token|HTML did not preload|client-modules|web boot:/i.test(String(details.message || ""))) {
-				try { remountApplication("console:" + String(details.message).slice(0, 80)); } catch {}
+			if (details.level !== "error" && details.level !== "warning") return;
+			/* beam-blank-syntax-remount + beam-black-never-forever-v2 + beam-remount-loop-0122 */
+			const _m = String(details.message || "");
+			if (/did not activate|boot order|web boot:/i.test(_m) && !/SlotAssembly|renderSlot|plugins\/\?\?|batch-404|stale-rev/i.test(_m)) return;
+			if (/SyntaxError|Unexpected number|Unexpected token|HTML did not preload|client-modules|SlotAssemblyError|renderSlot/i.test(_m)) {
+				try { remountApplication(/SlotAssembly|renderSlot|plugins\/\?\?/i.test(_m) ? ("empty-root:console:" + _m.slice(0, 80)) : ("console:" + _m.slice(0, 80))); } catch {}
 			}
 		});
 		window.webContents.on("did-fail-load", (_event, code, description, url, isMainFrame) => {
 			if (!isMainFrame || code === -3 || quitting || window.isDestroyed()) return;
 			console.warn("desktop did-fail-load:", code, description, url);
-			remountApplication(`did-fail-load:${code}`);
+			remountApplication(`empty-root:did-fail-load:${code}`);
 		});
 		window.webContents.on("did-finish-load", () => {
 			scheduleBlankWatch();
 		});
+		/* beam-black-never-forever: continuous blank watchdog */
+		/* beam-remount-loop-0122: 15s interval — auth/splash never blank; empty must persist >12s; NEVER 4s */
+		if (!window.__beamBlankInterval) {
+			window.__beamBlankInterval = setInterval(() => {
+				if (quitting || window.isDestroyed()) return;
+				const wc = window.webContents;
+				if (!wc || wc.isDestroyed()) return;
+				/* beam-blank-live-ui-0127: even minimized — repairing a hidden window is invisible and prevents restore-to-blank */
+				if (window.__beamBusyUntil && Date.now() < window.__beamBusyUntil) return;
+				const url = (() => { try { return wc.getURL?.() || ""; } catch { return ""; } })();
+				if (!url || url === "about:blank") {
+					window.__beamEmptySince = window.__beamEmptySince || Date.now();
+					if (Date.now() - window.__beamEmptySince < 12000) return;
+					remountApplication("empty-root:interval-about-blank");
+					return;
+				}
+				if (!url.startsWith("beam-app://app")) return;
+				Promise.race([wc.executeJavaScript(BEAM_LIVE_UI_PROBE, true), new Promise((resolve) => setTimeout(() => resolve({ __probeTimeout: true }), 6000))]).then((info) => {
+					if (info && info.__probeTimeout) {
+						window.__beamProbeFailures = (window.__beamProbeFailures || 0) + 1;
+						if (window.__beamProbeFailures >= 2) { window.__beamProbeFailures = 0; remountApplication("renderer-unresponsive:probe-timeout"); }
+						return;
+					}
+					window.__beamProbeFailures = 0;
+					if (info && info.blank) {
+						window.__beamEmptySince = window.__beamEmptySince || Date.now();
+						if (Date.now() - window.__beamEmptySince >= 12000) remountApplication("empty-root:interval:" + (info.why || "empty"));
+					} else {
+						window.__beamEmptySince = 0;
+						if (info && info.healthy) { const sess2 = globalThis.__beamRemountSession; if (sess2) { sess2.count = 0; sess2.cooledUntil = 0; } }
+					}
+				}).catch(() => {
+					window.__beamProbeFailures = (window.__beamProbeFailures || 0) + 1;
+					if (window.__beamProbeFailures >= 3) { window.__beamProbeFailures = 0; remountApplication("renderer-unresponsive:probe-error"); }
+				});
+			}, 15000);
+			window.on("closed", () => {
+				try { clearInterval(window.__beamBlankInterval); } catch {}
+				window.__beamBlankInterval = null;
+			});
+		}
+
+		/* beam-black-never-forever-v2: plugin batch 404 → Host restart (reload alone cannot resync revs) */
+		if (!window.__beamPlugin404Hook) {
+			window.__beamPlugin404Hook = true;
+			try {
+				session.defaultSession.webRequest.onCompleted({ urls: ["beam-app://app/plugins/*"] }, (details) => {
+					if (quitting || window.isDestroyed()) return;
+					if (details.statusCode !== 404) return;
+					if (details.webContentsId !== window.webContents?.id) return;
+					const u = String(details.url || "");
+					if (!/plugins\/\?\?/.test(u) && !/client\.js/.test(u)) return;
+					console.warn("desktop blank-recover: plugin-404", u.slice(0, 160));
+					remountApplication("empty-root:plugin-404");
+				});
+			} catch (e) {
+				console.warn("desktop blank-recover: plugin-404 hook failed", e);
+			}
+		}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+		/* beam-idle-cache-purge: when the app is idle (window hidden/minimized and no renderer activity), shed Chromium disk caches to keep the resident footprint lean. Runs at most every 10 minutes, only when idle, and never touches cookies/localStorage. */
+		if (!window.__beamIdleCachePurge) {
+			window.__beamIdleCachePurge = setInterval(() => {
+				if (quitting || window.isDestroyed()) return;
+				if (window.isVisible() && !window.isMinimized()) return; /* only when idle/unattended */
+				const s = session.defaultSession;
+				Promise.resolve(s.clearCache()).catch(() => {});
+				try { s.clearCodeCaches?.({})?.catch?.(() => {}); } catch {}
+			}, 10 * 60 * 1000);
+			window.on("closed", () => {
+				try { clearInterval(window.__beamIdleCachePurge); } catch {}
+				window.__beamIdleCachePurge = null;
+			});
+		}
+
+
 		window.webContents.on("preload-error", (_event, _path, error) => {
 			if (!quitting && !window.isDestroyed()) {
 				console.warn("desktop preload-error:", error);
@@ -13423,6 +13892,8 @@ async function main() {
 		return window;
 	};
 	const enterWorkspace = async ({ activate = true } = {}) => {
+		/* beam-0125-splash-escape-enter: splash hard-escape lives in renderer; keep remount caps */
+		/* beam-0124-boot-settle: keep remount caps; show once, never reopen storm */
 		if (quitting) return;
 		const window = mainWindow ?? createMainWindow();
 		await navigateMain(applicationUrl);
@@ -13550,7 +14021,8 @@ async function main() {
 				}
 				wc.executeJavaScript(`(function(){
 					const root = document.getElementById('root');
-					const empty = !root || root.childElementCount === 0 || ((root.innerText || '').trim().length < 8 && !root.querySelector('canvas,img,svg,input,textarea,[contenteditable]'));
+					if (root && root.querySelector('#beam-auth-gate,[data-beam-boot]:not([hidden]),textarea,[contenteditable=true]')) return false;
+					const empty = !root || root.childElementCount === 0 || (((root.innerText || "").trim().length < 40) && !root.querySelector("textarea,[contenteditable=true],[role=textbox],aside,[class*=sidebar i],[class*=Sidebar]")); /* beam-blank-live-ui-0127 hollow */
 					return !!empty;
 				})()`, true).then((blank) => {
 					if (blank) {
@@ -13578,6 +14050,12 @@ async function main() {
 	const finishQuit = () => {
 		quitting = true;
 		shuttingDown = true;
+		/* beam-quit-cache-purge: deliberate close (user approved quit / tray quit) — drop Chromium disk caches so the next launch rebuilds them lean. Crash/session-end paths skip this on purpose. */
+		try {
+			const s = session.defaultSession;
+			s.clearCache().catch(() => {});
+			s.clearCodeCaches?.({}).catch?.(() => {});
+		} catch {}
 		updateJournal?.action("quit-requested");
 		quitConfirmation.dispose();
 		backgroundNotice?.dispose();

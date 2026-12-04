@@ -711,8 +711,8 @@ body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-p
   position: fixed; inset: 0; z-index: 2147483646;
   display: grid; place-items: center;
   background: rgba(2, 8, 7, 0.72);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(2px); /* beam-ui-perf-0120 */
+  -webkit-backdrop-filter: blur(2px); /* beam-ui-perf-0120 */
   color: var(--beam-ink, #f2faf8);
   font-family: "Savona", "Segoe UI", system-ui, sans-serif;
   padding: 24px;
@@ -1710,8 +1710,37 @@ div:has(> input[placeholder*="https://" i]):has(label),
 /* (superseded by BEAM foot :has() rules) */
 /* (superseded — native menu stays real when foot missing) */
 /* ===== BEAM sidebar profile foot ===== */
-/* (superseded by BEAM foot :has() rules) */
-/* (superseded by BEAM foot :has() triggerRow rules) */
+/* Hide native AccountMenu ONLY when Beam foot profile is mounted — never blank void */
+body:has(#beam-side-limits .bsl-profile) [class*="settingsArea"] ._5Qcc8a_root,
+body:has(#beam-side-limits .bsl-profile) [class*="settingsArea"] button._5Qcc8a_trigger,
+body:has(#beam-side-limits .bsl-profile) [class*="settingsArea"] button[aria-haspopup="menu"],
+body:has(#beam-side-limits .bsl-profile:not(.is-guest)) [class*="settingsArea"] button[aria-label="Войти"],
+body:has(#beam-side-limits .bsl-profile:not(.is-guest)) [class*="settingsArea"] button[aria-label="Sign in"] {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  border: 0 !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+/* Collapse empty launcher chrome so rings sit cleanly above profile row */
+body:has(#beam-side-limits .bsl-profile) [class*="settingsArea"] [class*="triggerRow"] {
+  min-height: 0 !important;
+  margin: 0 !important;
+  gap: 4px !important;
+}
+body:has(#beam-side-limits .bsl-profile) [class*="settingsArea"] [class*="triggerRow"] > ._5Qcc8a_root {
+  flex: 0 !important;
+  min-width: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
 /* Compact foot — avatar + name | gear (no email, no dual cards) */
 #beam-side-limits {
   margin-bottom: 6px !important;
@@ -1853,15 +1882,18 @@ body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-n
   color: var(--beam-ink, #e8f7f5) !important;
   box-shadow: none !important;
 }
-#beam-side-limits .bsl-gear .bsl-gear-ico {
+#beam-side-limits .bsl-gear .bsl-gear-ico { display: none !important; }
+#beam-side-limits .bsl-gear svg,
+#beam-side-limits .bsl-gear .bsl-gear-svg {
+  display: block !important;
   width: 20px !important;
   height: 20px !important;
-  display: block !important;
-  background-color: currentColor !important;
-  -webkit-mask: url("./beam-icons/bold/settings.svg") center / contain no-repeat !important;
-  mask: url("./beam-icons/bold/settings.svg") center / contain no-repeat !important;
+  color: inherit !important;
+  background: none !important;
+  -webkit-mask: none !important;
+  mask: none !important;
 }
-#beam-side-limits .bsl-gear svg { display: none !important; }
+#beam-side-limits .bsl-gear svg path[stroke] { stroke: currentColor !important; }
 body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-gear {
   background: transparent !important;
   border: 0 !important;
@@ -1885,7 +1917,7 @@ body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-g
   margin: 0 0 4px !important;
   padding: 10px 8px 10px !important;
   border: 1px solid rgba(255, 255, 255, 0.06) !important;
-  border-radius: 20px !important;
+  border-radius: 14px !important;
   background: rgba(255, 255, 255, 0.03) !important;
   color: inherit !important;
   cursor: pointer !important;
@@ -3204,50 +3236,6 @@ body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-settings-kv-value 
   position: relative;
 }
 
-/* ===== BEAM UPDATE BUTTON (profile foot) ===== */
-#beam-side-limits .bsl-update {
-  flex: none;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  height: 28px;
-  min-width: 0;
-  padding: 0 10px;
-  border-radius: 8px;
-  border: 1px solid rgba(0, 179, 188, 0.45);
-  background: rgba(0, 179, 188, 0.12);
-  color: #b7f3ef;
-  font: 600 11px/1 "Segoe UI", system-ui, sans-serif;
-  letter-spacing: 0.01em;
-  cursor: pointer;
-  white-space: nowrap;
-}
-#beam-side-limits .bsl-update.is-visible { display: inline-flex; }
-#beam-side-limits .bsl-update:hover {
-  background: rgba(0, 179, 188, 0.22);
-  border-color: rgba(0, 179, 188, 0.7);
-  color: #e7fffc;
-}
-#beam-side-limits .bsl-update.is-busy {
-  opacity: 0.75;
-  pointer-events: none;
-}
-#beam-side-limits .bsl-update.is-error {
-  border-color: rgba(220, 90, 90, 0.55);
-  background: rgba(220, 90, 90, 0.12);
-  color: #ffd0d0;
-}
-#beam-side-limits .bsl-update.is-critical {
-  border-color: rgba(230, 96, 96, 0.6);
-  background: rgba(230, 96, 96, 0.16);
-  color: #ffd8d8;
-}
-body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-update {
-  color: #0b6f73;
-  background: rgba(0, 179, 188, 0.1);
-  border-color: rgba(0, 140, 150, 0.35);
-}
-
 /* ===== BEAM CRITICAL UPDATE MODAL ===== */
 #beam-critical-update {
   position: fixed;
@@ -3258,7 +3246,7 @@ body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-u
   justify-content: center;
   padding: 24px;
   background: rgba(4, 12, 12, 0.72);
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(2px); /* beam-ui-perf-0120 */
 }
 #beam-critical-update.is-open { display: flex; }
 #beam-critical-update .bcu-card {
@@ -3338,7 +3326,7 @@ body.beam-critical-lock #beam-critical-update * {
   justify-content: center;
   padding: 24px;
   background: rgba(4, 12, 12, 0.72);
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(2px); /* beam-ui-perf-0120 */
 }
 #beam-critical-update.is-open { display: flex; }
 #beam-critical-update .bcu-card {
@@ -3418,7 +3406,7 @@ body.beam-critical-lock #beam-critical-update * {
   justify-content: center;
   padding: 24px;
   background: rgba(4, 12, 12, 0.72);
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(2px); /* beam-ui-perf-0120 */
 }
 #beam-critical-update.is-open { display: flex; }
 #beam-critical-update .bcu-card {
@@ -3498,7 +3486,7 @@ body.beam-critical-lock #beam-critical-update * {
   justify-content: center;
   padding: 24px;
   background: rgba(4, 12, 12, 0.72);
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(2px); /* beam-ui-perf-0120 */
 }
 #beam-critical-update.is-open { display: flex; }
 #beam-critical-update .bcu-card {
@@ -4275,6 +4263,669 @@ body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-g
 #beam-quota-softblock .beam-gen-error-actions { margin-top: 8px; }
 #beam-quota-softblock .beam-gen-error-btn { color: #e7fffa; }
 
+/* ===== BEAM bake-coolicons ===== */
+svg[data-beam-baked="1"] {
+  -webkit-mask: none !important;
+  mask: none !important;
+  background: none !important;
+  background-color: transparent !important;
+  color: inherit !important;
+  overflow: visible !important;
+}
+svg[data-beam-baked="1"] path[stroke] { stroke: currentColor !important; }
+svg[data-beam-baked="1"] path[fill]:not([fill="none"]) { fill: currentColor !important; }
+
+/* Chrome masks for hosts that still use empty/stock glyphs — NOT composer send */
+button.wtg9ga_newSession svg,
+button[class*="newSession"] svg {
+  width: 16px !important;
+  height: 16px !important;
+  color: inherit !important;
+}
+#beam-side-limits .bsl-gear .bsl-gear-ico {
+  width: 20px !important;
+  height: 20px !important;
+  display: block !important;
+  background-color: currentColor !important;
+  -webkit-mask: url("./beam-icons/bold/settings.svg") center / contain no-repeat !important;
+  mask: url("./beam-icons/bold/settings.svg") center / contain no-repeat !important;
+}
+#beam-side-limits .bsl-gear:has(svg[data-beam-baked="1"]) .bsl-gear-ico { display: none !important; }
+#beam-side-limits .bsl-gear svg[data-beam-baked="1"] { display: block !important; }
+
+/* KEEP stock send airplane — do not mask over composer send */
+button[aria-label*="Отправить сообщение" i] svg,
+button[aria-label*="Send message" i] svg,
+button[aria-label^="Отправ" i] svg,
+button[aria-label^="Send" i][class*="primary"] svg {
+  -webkit-mask: none !important;
+  mask: none !important;
+  background: none !important;
+  background-color: transparent !important;
+}
+
+/* ===== beam-0124-composer-ux ===== */
+[class*="yTDIAG_rail"],
+[class*="Onur9G_rail"],
+[data-composer-card] [class*="rail"] {
+  display: flex !important;
+  gap: 8px !important;
+  padding: 6px 10px 2px !important;
+  min-height: 0 !important;
+}
+[class*="yTDIAG_imageItem"],
+[class*="Onur9G_item"],
+[class*="yTDIAG_thumbnail"] {
+  border-radius: 12px !important;
+  overflow: hidden !important;
+}
+/* Folder / file mention chips in draft */
+[data-composer-card] [data-composer-chip],
+[data-composer-card] span[class*="chip"],
+[data-composer-card] [class*="Mention"],
+[data-composer-card] [class*="mention"] {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  max-width: 240px !important;
+  padding: 2px 8px !important;
+  border-radius: 8px !important;
+  border: .5px solid rgba(0, 179, 188, 0.35) !important;
+  background: rgba(0, 179, 188, 0.10) !important;
+  color: #b7f3ef !important;
+  font-size: 12px !important;
+  line-height: 18px !important;
+  vertical-align: middle !important;
+}
+/* Clear Stop while generating — icon + label */
+button[aria-label*="Stop generating" i],
+button[aria-label*="Остановить генерацию" i],
+button[aria-label="Стоп" i],
+button[aria-label="Stop" i].beam-composer-stop,
+[data-beam-composer-stop="1"] {
+  position: relative !important;
+  min-width: 34px !important;
+  gap: 0 !important;
+}
+/* 0.1.26: floating "Stop" plaque above the button removed by request.
+   The button itself (aria-label + native title tooltip) stays. */
+/* 0.1.26: single Continue button in native Beam style (brand gradient CTA,
+   same radius/typography as the app's primary controls). */
+.beam-gen-error-btn {
+  box-sizing: border-box !important;
+  border: .5px solid rgba(0, 179, 188, 0.35) !important;
+  border-radius: 10px !important;
+  min-height: 32px !important;
+  padding: 0 14px !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  color: #eaf5f3 !important;
+  font: 600 13px/1 "Segoe UI", system-ui, sans-serif !important;
+  letter-spacing: .01em;
+  cursor: pointer;
+}
+.beam-gen-error-btn:hover { background: rgba(255, 255, 255, 0.08) !important; }
+.beam-gen-error-btn.is-primary {
+  background: linear-gradient(135deg, #2dd4bf, #00B3BC 55%, #0f766e) !important;
+  border-color: transparent !important;
+  color: #042f2e !important;
+}
+.beam-gen-error-btn.is-primary:hover { filter: brightness(1.07); }
+.beam-gen-error-btn:focus-visible { outline: 2px solid rgba(45, 212, 191, 0.7); outline-offset: 2px; }
+[data-beam-gen-error] .beam-gen-error-actions { margin-top: 8px; }
+
+/* ===== beam-0124-quiet-update ===== */
+/* v2: no update affordance in the bottom profile foot - removed, not just hidden */
+#beam-side-limits .bsl-update,
+#beam-side-limits button[data-act="update"],
+#beam-side-limits .beam-update-badge {
+  display: none !important;
+}
+/* Chip host: direct flex child of logoRow, right after the brand button.
+   display:none whenever no update - no empty gap in the header. */
+#beam-top-update-host {
+  display: none;
+  align-items: center;
+  flex: none;
+  min-width: 0;
+  -webkit-app-region: no-drag;
+}
+#beam-top-update-host.is-on { display: inline-flex; }
+#beam-top-update {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px 0 7px;
+  border-radius: 999px;
+  border: .5px solid rgba(0, 179, 188, 0.45);
+  background: rgba(0, 179, 188, 0.14);
+  color: #b7f3ef;
+  font: 600 11px/1 "Segoe UI", system-ui, sans-serif;
+  letter-spacing: .01em;
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: 148px;
+  -webkit-app-region: no-drag;
+}
+#beam-top-update:hover {
+  background: rgba(0, 179, 188, 0.24);
+  border-color: rgba(0, 179, 188, 0.7);
+  color: #e7fffc;
+}
+#beam-top-update:focus-visible {
+  outline: 2px solid rgba(0, 179, 188, 0.8);
+  outline-offset: 2px;
+}
+#beam-top-update.is-busy { opacity: .75; pointer-events: none; }
+#beam-top-update.is-critical {
+  border-color: rgba(230, 96, 96, 0.55);
+  background: rgba(230, 96, 96, 0.16);
+  color: #ffd8d8;
+}
+#beam-top-update .btu-ico {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  display: block;
+}
+#beam-top-update .btu-lbl {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-top-update {
+  color: #0b6f73;
+  background: rgba(0, 179, 188, 0.12);
+  border-color: rgba(0, 140, 150, 0.35);
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-top-update:hover {
+  background: rgba(0, 179, 188, 0.2);
+  color: #084f52;
+}
+
+/* ===== BEAM icon-audit-0126 ===== */
+/* Right-panel guide (screenshot): original coolicons, physically baked in JS.
+   Compass = duocolor (strokeOpacity .4 needle is in the glyph, do not flatten);
+   entry glyphs = fill, painted in the card's фирменный colour via currentColor. */
+.p2k40q_hero svg[data-cool-name="compass"],
+[data-sidebar-right-guide] [class*="_hero"] svg[data-cool-name="compass"] {
+  width: 56px !important; height: 56px !important;
+  background: none !important; -webkit-mask: none !important; mask: none !important;
+}
+.p2k40q_entryIcon svg[data-beam-icon-audit="0126"],
+.-4GESq_icon svg[data-beam-icon-audit="0126"],
+[class*="-4GESq_icon"] svg[data-beam-icon-audit="0126"] {
+  width: 26px !important; height: 26px !important;
+  background: none !important; -webkit-mask: none !important; mask: none !important;
+  color: inherit !important; overflow: visible !important;
+}
+[data-sidebar-right-guide-entry="files"] .p2k40q_entryIcon,
+.p2k40q_entry[data-sidebar-right-guide-entry="files"] [class*="entryIcon"] { color: #FFBC4D !important; }
+[data-sidebar-right-guide-entry="terminal"] [class*="icon"],
+[class*="4GESq_entry"] [class*="icon"], [class*="4GESq_icon"] { color: #00B3BC !important; }
+[data-sidebar-right-guide-entry="browser"] .p2k40q_entryIcon,
+.p2k40q_entry[data-sidebar-right-guide-entry="browser"] [class*="entryIcon"] { color: #539CFA !important; }
+/* Semantic audit glyphs are inline coolicons (data-cool-name) — never mask them. */
+svg[data-beam-icon-audit="0126"] {
+  -webkit-mask: none !important; mask: none !important;
+  background: none !important; background-color: transparent !important;
+  color: inherit !important; overflow: visible !important;
+}
+
+/* ===== beam-media-preview-v1 ===== */
+/* Beam media preview (right sidebar): video / audio player + image viewer.
+   Palette follows the app chrome: dark layers, Beam turquoise accent
+   (#00b3bc / #14b8a6), 12-16px radii. Icons: inlined coolicons (SVG). */
+.bmp-host {
+  /* Vertically centre the player in the panel's available area. */
+  justify-content: center !important;
+  padding: 14px 14px 18px !important;
+  gap: 0 !important;
+  white-space: normal !important;
+  font-family: var(--dsw-font-family, inherit) !important;
+}
+.bmp-host::after { display: none !important; }
+.bmp-root {
+  --bmp-accent: #00b3bc;
+  --bmp-accent-2: #2dd4bf;
+  flex: none;
+  margin-block: auto;
+  /* ---- LIGHT theme (app default) ---- */
+  --bmp-ink: #0b2422;
+  --bmp-ink-soft: rgba(11, 36, 34, 0.78);
+  --bmp-stage-bg: radial-gradient(120% 90% at 50% 0%, rgba(0, 179, 188, 0.10), transparent 55%), #e9f2f0;
+  --bmp-stage-border: rgba(10, 60, 56, 0.16);
+  --bmp-stage-shadow: 0 10px 28px rgba(16, 42, 40, 0.16);
+  --bmp-controls-bg: rgba(238, 246, 244, 0.94);
+  --bmp-btn: #0e3a36;
+  --bmp-track: rgba(11, 36, 34, 0.20);
+  --bmp-buffered: rgba(11, 36, 34, 0.34);
+  --bmp-knob-bg: #ffffff;
+  --bmp-menu-bg: rgba(255, 255, 255, 0.97);
+  --bmp-menu-border: rgba(10, 60, 56, 0.18);
+  --bmp-big-bg: rgba(255, 255, 255, 0.85);
+  --bmp-big-color: #0d9488;
+  --bmp-big-border: rgba(13, 148, 136, 0.45);
+  --bmp-tip-bg: rgba(255, 255, 255, 0.96);
+  --bmp-tip-color: #0b2422;
+  --bmp-img-bg: radial-gradient(90% 70% at 50% 38%, rgba(0, 179, 188, 0.08), transparent 60%), #e9f2f0;
+  /* Fill the right panel width — never a centred floating card. */
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  color: var(--bmp-ink);
+  outline: none;
+}
+/* ---- DARK theme: follows the app theme markers (same as beam-override) ---- */
+body[data-ds-dark-theme] .bmp-root,
+:root[data-theme="dark"] .bmp-root,
+html.dark .bmp-root,
+:root[data-ds-theme-source="dark"] .bmp-root {
+  --bmp-ink: #e8f4f3;
+  --bmp-ink-soft: rgba(224, 255, 250, 0.82);
+  --bmp-stage-bg: radial-gradient(120% 90% at 50% 0%, rgba(0, 179, 188, 0.10), transparent 55%), #0b1414;
+  --bmp-stage-border: rgba(45, 212, 191, 0.22);
+  --bmp-stage-shadow: 0 10px 32px rgba(0, 0, 0, 0.28);
+  --bmp-controls-bg: rgba(3, 18, 19, 0.88);
+  --bmp-btn: #d9f6f2;
+  --bmp-track: rgba(255, 255, 255, 0.20);
+  --bmp-buffered: rgba(255, 255, 255, 0.34);
+  --bmp-knob-bg: #e6fffa;
+  --bmp-menu-bg: rgba(5, 30, 31, 0.97);
+  --bmp-menu-border: rgba(45, 212, 191, 0.32);
+  --bmp-big-bg: rgba(4, 32, 33, 0.72);
+  --bmp-big-color: #a7f3ea;
+  --bmp-big-border: rgba(45, 212, 191, 0.55);
+  --bmp-tip-bg: rgba(4, 32, 33, 0.92);
+  --bmp-tip-color: #ccfbf1;
+  --bmp-img-bg: radial-gradient(90% 70% at 50% 38%, rgba(0, 179, 188, 0.08), transparent 60%), #0a1212;
+}
+.bmp-root * { box-sizing: border-box; }
+.bmp-stage {
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  min-width: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--bmp-stage-bg);
+  border: 0.5px solid var(--bmp-stage-border);
+  box-shadow: var(--bmp-stage-shadow);
+}
+.bmp-stage:fullscreen { border-radius: 0; }
+.bmp-media, .bmp-video-root video {
+  display: block;
+  width: 100%;
+  max-height: min(62vh, 560px);
+  background: #000;
+}
+.bmp-stage:fullscreen .bmp-media { max-height: 100%; height: 100%; }
+
+/* Big centre play */
+.bmp-bigplay {
+  position: absolute; inset: 0; margin: auto;
+  width: 68px; height: 68px; border-radius: 50%;
+  display: grid; place-items: center;
+  border: 0.5px solid var(--bmp-big-border);
+  background: var(--bmp-big-bg);
+  color: var(--bmp-big-color); cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: transform 120ms ease, background 120ms ease, opacity 160ms ease;
+}
+.bmp-bigplay:hover { transform: scale(1.06); background: rgba(0, 179, 188, 0.42); color: #fff; }
+.bmp-bigplay.is-hidden { opacity: 0; pointer-events: none; }
+.bmp-bigplay svg { margin-left: 3px; }
+
+.bmp-spinner {
+  position: absolute; top: 14px; right: 14px;
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 2.5px solid rgba(45, 212, 191, 0.25);
+  border-top-color: var(--bmp-accent-2);
+  animation: bmp-spin 780ms linear infinite;
+  pointer-events: none;
+}
+@keyframes bmp-spin { to { transform: rotate(360deg); } }
+
+/* Controls */
+.bmp-controls {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  padding: 14px 12px 9px;
+  background: linear-gradient(transparent, var(--bmp-controls-bg) 42%);
+  transition: opacity 180ms ease;
+}
+.bmp-video-root.is-playing.is-idle .bmp-controls { opacity: 0; pointer-events: none; }
+.bmp-video-root.is-playing.is-idle .bmp-stage { cursor: none; }
+.bmp-progress {
+  position: relative; height: 18px; cursor: pointer; touch-action: none;
+}
+.bmp-progress::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 4px;
+  border-radius: 4px; background: var(--bmp-track);
+}
+.bmp-buffered, .bmp-played {
+  position: absolute; left: 0; top: 7px; height: 4px; border-radius: 4px; width: 0;
+}
+.bmp-buffered { background: var(--bmp-buffered); }
+.bmp-played { background: linear-gradient(90deg, var(--bmp-accent), var(--bmp-accent-2)); }
+.bmp-knob {
+  position: absolute; top: 9px; left: 0; width: 13px; height: 13px; border-radius: 50%;
+  background: var(--bmp-knob-bg); border: 2px solid var(--bmp-accent);
+  transform: translate(-50%, -50%) scale(0.72);
+  transition: transform 120ms ease;
+}
+.bmp-progress:hover .bmp-knob, .bmp-root:focus-within .bmp-knob { transform: translate(-50%, -50%) scale(1); }
+.bmp-progress-tip {
+  position: absolute; bottom: 20px; transform: translateX(-50%);
+  padding: 2px 7px; border-radius: 7px; font-size: 11px; line-height: 16px;
+  background: var(--bmp-tip-bg); color: var(--bmp-tip-color); border: 0.5px solid var(--bmp-menu-border);
+  opacity: 0; pointer-events: none; white-space: nowrap;
+}
+.bmp-progress:hover .bmp-progress-tip { opacity: 1; }
+.bmp-row { display: flex; align-items: center; gap: 4px; min-height: 36px; }
+.bmp-btn {
+  min-width: 36px; height: 36px; padding: 0 7px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  border: 0; border-radius: 10px; background: transparent;
+  color: var(--bmp-btn); font: inherit; font-size: 12.5px; cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+.bmp-btn:hover { background: rgba(0, 179, 188, 0.22); color: var(--bmp-ink); }
+.bmp-btn:active { background: rgba(0, 179, 188, 0.34); }
+.bmp-btn:focus-visible, .bmp-vol-range:focus-visible { outline: 2px solid var(--bmp-accent-2); outline-offset: 1px; }
+.bmp-time { font-size: 12px; color: var(--bmp-ink-soft); padding: 0 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bmp-spacer { flex: 1; }
+.bmp-rate { position: relative; display: inline-flex; }
+.bmp-rate-menu {
+  position: absolute; right: 0; bottom: 44px; z-index: 5;
+  min-width: 92px; padding: 5px; border-radius: 12px;
+  background: var(--bmp-menu-bg); border: 0.5px solid var(--bmp-menu-border);
+  box-shadow: var(--bmp-stage-shadow);
+}
+.bmp-rate-menu button {
+  display: block; width: 100%; padding: 6px 10px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--bmp-btn); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer;
+}
+.bmp-rate-menu button:hover { background: rgba(0, 179, 188, 0.24); color: var(--bmp-ink); }
+.bmp-vol-range {
+  -webkit-appearance: none; appearance: none;
+  width: 74px; height: 4px; border-radius: 4px; margin: 0 6px 0 0;
+  background: var(--bmp-buffered); cursor: pointer;
+}
+.bmp-vol-range::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--bmp-knob-bg); border: 2px solid var(--bmp-accent);
+}
+
+/* Caption under the stage */
+.bmp-caption {
+  display: flex; align-items: center; gap: 7px;
+  padding: 10px 4px 0; min-width: 0;
+}
+.bmp-caption-ico { color: var(--bmp-accent-2); display: inline-flex; flex: none; }
+.bmp-caption-name {
+  font-size: 12.5px; font-weight: 600; color: var(--bmp-ink);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.bmp-caption-meta { font-size: 11.5px; color: var(--bmp-ink-soft); white-space: nowrap; margin-left: auto; font-variant-numeric: tabular-nums; }
+
+/* Error state (original Open button stays in the hidden stock slot) */
+.bmp-error {
+  position: absolute; inset: auto 14px 76px 14px; z-index: 4;
+  padding: 12px 14px; border-radius: 12px; text-align: left;
+  background: rgba(24, 16, 8, 0.92); border: 0.5px solid rgba(251, 191, 36, 0.4); color: #fde9c8;
+}
+.bmp-error-audio { position: static; margin-top: 10px; }
+.bmp-error-text { margin: 0 0 9px; font-size: 12.5px; line-height: 1.45; }
+.bmp-error-open {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 30px; padding: 0 12px; border-radius: 9px; cursor: pointer;
+  border: 0.5px solid rgba(45, 212, 191, 0.5); background: rgba(0, 179, 188, 0.18);
+  color: #ccfbf1; font: inherit; font-size: 12.5px;
+}
+.bmp-error-open:hover { background: rgba(0, 179, 188, 0.32); color: #fff; }
+
+/* Audio card */
+.bmp-audio-card {
+  display: flex; gap: 14px; align-items: flex-start;
+  padding: 16px; border-radius: 16px;
+  background:
+    radial-gradient(120% 120% at 0% 0%, rgba(0, 179, 188, 0.14), transparent 55%),
+    var(--dsw-alias-bg-layer-1, #10201f);
+  border: 0.5px solid rgba(45, 212, 191, 0.24);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+}
+.bmp-audio-disc {
+  flex: none; width: 52px; height: 52px; border-radius: 50%;
+  display: grid; place-items: center; color: var(--bmp-big-color);
+  background: rgba(0, 179, 188, 0.18); border: 0.5px solid rgba(45, 212, 191, 0.4);
+}
+.bmp-audio-main { flex: 1; min-width: 0; }
+.bmp-audio-controls { position: static; padding: 2px 0 0; background: none; }
+.bmp-audio-controls .bmp-progress::before { background: var(--bmp-track); }
+.bmp-audio-controls .bmp-buffered { background: var(--bmp-buffered); }
+.bmp-audio-controls .bmp-btn { color: var(--bmp-btn); }
+.bmp-audio-controls .bmp-time { color: var(--bmp-ink-soft); }
+.bmp-audio-controls .bmp-vol-range { background: var(--bmp-buffered); }
+
+/* Image viewer */
+.bmp-image-stage { min-height: 280px; }
+.bmp-image-viewport {
+  position: relative; min-height: 280px; max-height: min(68vh, 620px);
+  display: grid; place-items: center; overflow: hidden;
+  background: var(--bmp-img-bg);
+}
+.bmp-stage:fullscreen .bmp-image-viewport { max-height: 100%; height: 100vh; }
+.bmp-image-viewport.is-pannable { cursor: grab; }
+.bmp-image-viewport.is-pannable:active { cursor: grabbing; }
+.bmp-image-el {
+  max-width: none; user-select: none; -webkit-user-drag: none;
+  border-radius: 10px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.38);
+  transform-origin: center center;
+}
+.bmp-image-controls { position: absolute; }
+.bmp-zoom-label { min-width: 58px; font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) {
+  .bmp-vol-range { display: none; }
+  .bmp-time { font-size: 11px; }
+  .bmp-btn { min-width: 32px; height: 34px; }
+}
+/* Compact controls when the PANEL (not the window) is narrow. */
+@container (max-width: 560px) {
+  .bmp-back15, .bmp-fwd15 { display: none !important; }
+  .bmp-vol-range { width: 42px; }
+  .bmp-btn { min-width: 32px; height: 34px; padding: 0 5px; }
+}
+@container (max-width: 430px) {
+  .bmp-vol-range { display: none; }
+  .bmp-time { font-size: 11px; padding: 0 3px; }
+  .bmp-controls { padding: 12px 8px 7px; }
+  .bmp-caption-meta { display: none; }
+}
+@container (max-width: 330px) {
+  .bmp-rate { display: none; }
+  .bmp-bigplay { width: 56px; height: 56px; }
+}
+.bmp-root, .bmp-stage, .bmp-controls, .bmp-row { max-width: 100%; }
+.bmp-caption-name { flex: 1 1 auto; min-width: 0; }
+.bmp-caption-meta { flex: none; }
+
+/* Stock image viewer (when it renders fine) — gentle Beam polish only. */
+.bmp-native-image {
+  border-radius: 14px !important;
+  overflow: hidden;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.22);
+}
+/* ===== /beam-media-preview-v1 ===== */
+
+/* ===== BEAM light-theme plaques ===== */
+/* beam-light-plaques-0128: surfaces that hardcoded dark fills / pale text
+   (project hover card, limits Reset + cards, beta row, profile accents).
+   Light only — dark theme keeps the upstream dark surfaces untouched. */
+/* Project hover card in the sidebar (upstream --dsw-hovercard-bg: #2C2C2E) */
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [class*="_card_"][class*="_copyable_"]:has(> [class*="hoverContent"]) {
+  --dsw-hovercard-bg: var(--beam-light-surface) !important;
+  background: var(--beam-light-surface) !important;
+  border: 1px solid var(--beam-light-line) !important;
+  box-shadow: 0 12px 32px rgba(10, 36, 34, 0.16) !important;
+  color: var(--beam-light-ink) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [class*="hoverTitle"] {
+  color: var(--beam-light-ink) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [class*="hoverPath"],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [class*="hoverTime"] {
+  color: var(--beam-light-muted) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [class*="_card_"][class*="_copyable_"] [class*="_copied_"] {
+  color: var(--beam-light-ink) !important;
+}
+/* Settings Limits — Reset plaque + Tide/Flare/Pine ring cards */
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-settings-limits-reset {
+  background: var(--beam-light-surface) !important;
+  border-color: var(--beam-light-line) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-settings-limits-reset-count {
+  color: var(--beam-light-ink) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-settings-limits-reset-when {
+  color: var(--beam-light-muted) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-settings-limits-card {
+  border-color: var(--beam-light-line) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-settings-limits-ringwrap svg circle:first-child,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-chart svg circle:first-child,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-limits-panel .bsl-chart svg circle:first-child,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-limits-modal .bsl-chart svg circle:first-child {
+  stroke: rgba(10, 36, 34, 0.12) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-settings-limits-bar {
+  background: rgba(10, 36, 34, 0.08) !important;
+}
+/* Legacy limits panel cards (enhanceLimitsPage) */
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-limits-panel .blp-card {
+  background: var(--beam-light-surface) !important;
+  border-color: rgba(0, 179, 188, 0.28) !important;
+  color: var(--beam-light-ink) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-limits-panel .blp-desc {
+  color: var(--beam-light-muted) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-limits-panel .blp-tag {
+  color: var(--beam-deep) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-limits-panel .blp-bar {
+  background: rgba(10, 36, 34, 0.08) !important;
+}
+/* About — Beta channel row (inline dark fill in beam-0124-beta-toggle) */
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-beta-channel-row {
+  background: var(--beam-light-surface) !important;
+  border-color: var(--beam-light-line) !important;
+  color: var(--beam-light-ink) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-beta-channel-row > div > div:last-child {
+  color: var(--beam-light-muted) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-beta-channel-row button {
+  background: rgba(0, 179, 188, 0.14) !important;
+  border-color: rgba(0, 179, 188, 0.45) !important;
+  color: #075e63 !important;
+}
+/* Chat error actions — pale text was unreadable on light chat surface.
+   The quota softblock keeps its dark banner (re-asserted below). */
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn:not(.is-primary) {
+  background: var(--beam-light-surface) !important;
+  color: var(--beam-light-ink) !important;
+  border-color: rgba(0, 179, 188, 0.4) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn:not(.is-primary):hover {
+  background: var(--beam-light-elev-2) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-quota-softblock .beam-gen-error-btn {
+  background: rgba(255, 255, 255, 0.04) !important;
+  color: #e7fffa !important;
+}
+/* Settings Profile accents — mint/amber/pink text tuned for dark only */
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-beam-assistix-profile] .beam-profile-ok,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-beam-assistix-profile] .beam-profile-flash {
+  color: #0f766e !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-beam-assistix-profile] .beam-profile-warn {
+  color: #b45309 !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-beam-assistix-profile] .beam-profile-btn-danger,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-beam-assistix-profile] .beam-profile-row-danger .beam-profile-row-title {
+  color: #b91c1c !important;
+}
+
+/* ===== beam-0129-continue-chip ===== */
+/* Copied 1:1 from #beam-top-update (patch-0124-quiet-update). */
+.beam-gen-error-btn.beam-continue-btn,
+button[data-beam-continue-btn="1"],
+[data-beam-auto-resume-cancel] {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  min-width: 0 !important;
+  padding: 0 9px 0 7px !important;
+  border-radius: 999px !important;
+  border: .5px solid rgba(0, 179, 188, 0.45) !important;
+  background: rgba(0, 179, 188, 0.14) !important;
+  color: #b7f3ef !important;
+  font: 600 11px/1 "Segoe UI", system-ui, sans-serif !important;
+  letter-spacing: .01em !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  max-width: 148px !important;
+  box-shadow: none !important;
+  text-decoration: none !important;
+  filter: none !important;
+}
+.beam-gen-error-btn.beam-continue-btn::before,
+button[data-beam-continue-btn="1"]::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  flex: none;
+  display: block;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19.543 9.428C20.447 9.97 21 10.946 21 12C21 13.054 20.447 14.03 19.543 14.572L9.543 20.572C8.617 21.129 7.462 21.143 6.522 20.611C5.581 20.078 5 19.081 5 18V6C5 4.919 5.581 3.922 6.522 3.389C7.462 2.857 8.617 2.871 9.543 3.428Z' fill='black'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19.543 9.428C20.447 9.97 21 10.946 21 12C21 13.054 20.447 14.03 19.543 14.572L9.543 20.572C8.617 21.129 7.462 21.143 6.522 20.611C5.581 20.078 5 19.081 5 18V6C5 4.919 5.581 3.922 6.522 3.389C7.462 2.857 8.617 2.871 9.543 3.428Z' fill='black'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.beam-gen-error-btn.beam-continue-btn:hover,
+button[data-beam-continue-btn="1"]:hover,
+[data-beam-auto-resume-cancel]:hover {
+  background: rgba(0, 179, 188, 0.24) !important;
+  border-color: rgba(0, 179, 188, 0.7) !important;
+  color: #e7fffc !important;
+  filter: none !important;
+}
+.beam-gen-error-btn.beam-continue-btn:disabled,
+button[data-beam-continue-btn="1"]:disabled {
+  opacity: .75 !important;
+  pointer-events: none !important;
+}
+.beam-gen-error-btn.beam-continue-btn:focus-visible,
+button[data-beam-continue-btn="1"]:focus-visible,
+[data-beam-auto-resume-cancel]:focus-visible {
+  outline: 2px solid rgba(0, 179, 188, 0.8) !important;
+  outline-offset: 2px !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn.beam-continue-btn,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) button[data-beam-continue-btn="1"],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-beam-auto-resume-cancel] {
+  color: #0b6f73 !important;
+  background: rgba(0, 179, 188, 0.12) !important;
+  border-color: rgba(0, 140, 150, 0.35) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn.beam-continue-btn:hover,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) button[data-beam-continue-btn="1"]:hover,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-beam-auto-resume-cancel]:hover {
+  background: rgba(0, 179, 188, 0.2) !important;
+  color: #084f52 !important;
+}
+
 /* ===== BEAM settings profile simple ===== */
 [data-beam-assistix-profile] .beam-profile-section {
   gap: 14px;
@@ -4468,3 +5119,31 @@ body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-g
   }
 }
 
+/* beam-0129-boot-comfort: splash + framework boot follow the app theme (html[data-beam-boot-theme] is set pre-paint) */
+html[data-beam-boot-theme="light"] #beam-early-splash {
+  background: radial-gradient(640px 380px at 50% 42%, rgba(0, 179, 188, 0.13), transparent 62%), #eef5f4 !important;
+}
+html[data-beam-boot-theme="light"] #beam-early-splash .bes-title { color: #0a2422 !important; }
+html[data-beam-boot-theme="light"] #beam-early-splash .bes-spin {
+  border-color: rgba(10, 36, 34, 0.14) !important;
+  border-top-color: #00B3BC !important;
+  border-right-color: rgba(0, 150, 158, 0.8) !important;
+}
+html[data-beam-boot-theme="light"] [data-dsh-boot],
+html[data-beam-boot-theme="light"] [data-beam-boot],
+html[data-beam-boot-theme="light"] [class*="_boot_u7vgf"] {
+  --dsh-boot-label-primary: #0a2422 !important;
+  --dsh-boot-label-secondary: #4a6562 !important;
+  --dsh-boot-label-tertiary: #6a8380 !important;
+  --dsh-boot-bg: #eef5f4 !important;
+  --dsh-boot-border: rgba(10, 36, 34, 0.1) !important;
+  --dsw-alias-bg-base: #eef5f4 !important;
+  --dsw-alias-label-primary: #0a2422 !important;
+  --dsw-alias-label-tertiary: #4a6562 !important;
+  background: radial-gradient(640px 380px at 50% 42%, rgba(0, 179, 188, 0.13), transparent 62%), #eef5f4 !important;
+  color: #0a2422 !important;
+}
+html[data-beam-boot-theme="light"] [data-dsh-boot] [class*="_wordmark_"],
+html[data-beam-boot-theme="light"] [class*="_boot_u7vgf"] [class*="_wordmark_"] {
+  color: #0a2422 !important;
+}

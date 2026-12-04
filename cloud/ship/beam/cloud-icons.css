@@ -1,0 +1,41 @@
+/* ===== BEAM logo graphic (cloud proxy) =====
+   Owner (2026-12-03): all live texts next to the logo stay as they are;
+   only the logo GRAPHIC is the icon-only mark (never a wide lockup file).
+
+   Cloud-session icons (0.1.30): matching is done on stable data-*
+   attributes only. The previous rules keyed on build-time hashed class
+   names (GAkraW_root, WOwLGG_workspace, ...), which change on every
+   repack and silently disabled every cloud icon.
+   Real directories inside the files tree keep their folder glyphs:
+   [data-files-entry] marks that tree, and :not() excludes it.
+   ===== */
+img[src*="beam-wordmark"], img[src*="wordmark.svg"] {
+  content: url("./beam-mark.svg") !important;
+  object-fit: contain !important;
+}
+
+:root {
+  --beam-cloud-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27M7%2019C4.239%2019%202%2016.761%202%2014C2%2011.239%204.239%209%207%209C9%202%2018%203%2018%2011C20.209%2011%2022%2012.791%2022%2015C22%2017.209%2020.209%2019%2018%2019Z%27%20fill%3D%27black%27%20fill-opacity%3D%270.25%27%2F%3E%3Cpath%20d%3D%27M7%2019C4.23858%2019%202%2016.76142%202%2014C2%2011.23858%204.23858%209%207%209C9%202%2018%203%2018%2011C20.20914%2011%2022%2012.79086%2022%2015C22%2017.20914%2020.20914%2019%2018%2019Z%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%2F%3E%3C%2Fsvg%3E");
+  --beam-cloud-plus-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27M7%2019C4.239%2019%202%2016.761%202%2014C2%2011.239%204.239%209%207%209C9%202%2018%203%2018%2011C20.209%2011%2022%2012.791%2022%2015C22%2017.209%2020.209%2019%2018%2019Z%27%20fill%3D%27black%27%20fill-opacity%3D%270.25%27%2F%3E%3Cpath%20d%3D%27M7%2019C4.23858%2019%202%2016.76142%202%2014C2%2011.23858%204.23858%209%207%209C9%202%2018%203%2018%2011C20.20914%2011%2022%2012.79086%2022%2015C22%2017.20914%2020.20914%2019%2018%2019ZM9%2013H15M12%2010V16%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%2F%3E%3C%2Fsvg%3E");
+}
+
+svg[data-cool-name="folder"]:not([data-files-entry] *),
+svg[data-cool-name="folder-open"]:not([data-files-entry] *) {
+  background-color: currentColor !important;
+  -webkit-mask: var(--beam-cloud-icon) center / contain no-repeat !important;
+  mask: var(--beam-cloud-icon) center / contain no-repeat !important;
+}
+svg[data-cool-name="folder"]:not([data-files-entry] *) *,
+svg[data-cool-name="folder-open"]:not([data-files-entry] *) * {
+  opacity: 0 !important;
+}
+
+svg[data-cool-name="folder-plus"]:not([data-files-entry] *) {
+  background-color: currentColor !important;
+  -webkit-mask: var(--beam-cloud-plus-icon) center / contain no-repeat !important;
+  mask: var(--beam-cloud-plus-icon) center / contain no-repeat !important;
+}
+svg[data-cool-name="folder-plus"]:not([data-files-entry] *) * {
+  opacity: 0 !important;
+}
+/* ===== /BEAM logo graphic ===== */

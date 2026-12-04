@@ -5055,3 +5055,12 @@ button[aria-label*="Лимит" i]:not(.bsl-rings) svg {
   fill: revert-layer !important;
   stroke: revert-layer !important;
 }
+
+/* ===== BEAM mark-only brand (cloud) =====
+   The logo GRAPHIC is always the clean Beam mark (viewBox 0 0 1066 1107):
+   any <img> still pointing at a wide sign+text lockup file is swapped to
+   the mark file. Interface text next to the mark stays as designed. */
+img[src*="beam-wordmark"], img[src*="wordmark.svg"] {
+  content: url("./mark.svg") !important; object-fit: contain !important;
+}
+/* ===== /BEAM mark-only brand ===== */

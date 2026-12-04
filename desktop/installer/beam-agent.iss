@@ -2,7 +2,11 @@
 ; SourceDir / OutDir / IconFile can be overridden via ISCC /D flags (packager uses short SUBST paths).
 #define MyAppName "Beam Agent"
 #ifndef MyAppVersion
-  #define MyAppVersion "0.1.18"
+  #define MyAppVersion "0.1.30"
+#endif
+; Numeric VERSIONINFO (Windows rejects prerelease tags like 0.1.23-beta)
+#ifndef MyVersionInfo
+  #define MyVersionInfo "0.1.30.0"
 #endif
 #define MyAppPublisher "ASSISTIX"
 #define MyAppURL "https://agent.assistix.org/download/"
@@ -43,11 +47,11 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 CloseApplications=yes
 RestartApplications=no
-VersionInfoVersion={#MyAppVersion}.0
+VersionInfoVersion={#MyVersionInfo}
 VersionInfoCompany=ASSISTIX
 VersionInfoDescription=Beam Agent Setup
 VersionInfoProductName=Beam Agent
-VersionInfoProductVersion={#MyAppVersion}.0
+VersionInfoProductVersion={#MyVersionInfo}
 InfoBeforeFile=info-before.txt
 LicenseFile=LICENSE.txt
 
@@ -56,7 +60,7 @@ Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Files]
-Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.log,.env,.env.*,*.map"
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.log,.env,.env.*,*.map,*.test.ts,*.test.js,*.spec.ts,*\tests\*,*\__tests__\*,*\issues_manager\descriptions\*"
 
 [Icons]
 Name: "{group}\Beam Agent (Early Alpha)"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; IconFilename: "{app}\resources\app.ico"

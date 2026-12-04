@@ -420,6 +420,31 @@ body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-u
 #beam-limits-panel .blp-card.is-exhausted {
   outline: 1px solid rgba(224, 122, 112, 0.35);
 }
+/* beam-light-plaques-0128: light-theme limits surfaces (dark stays as-is) */
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-limits-panel .blp-card {
+  background: var(--beam-light-surface) !important;
+  border-color: rgba(0, 179, 188, 0.28) !important;
+  color: var(--beam-light-ink) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-limits-panel .blp-desc {
+  color: var(--beam-light-muted) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-limits-panel .blp-tag {
+  color: var(--beam-deep) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-limits-panel .blp-bar {
+  background: rgba(10, 36, 34, 0.08) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-settings-limits-reset {
+  background: var(--beam-light-surface) !important;
+  border-color: var(--beam-light-line) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-settings-limits-reset-count {
+  color: var(--beam-light-ink) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-settings-limits-reset-when {
+  color: var(--beam-light-muted) !important;
+}
 `;
 
 function patchCss(file) {

@@ -27,7 +27,13 @@ const DESKTOP_IPC = {
 	nativeThemeSet: "beam-desktop:native-theme-set",
 	windowFullscreen: "beam-desktop:window-fullscreen",
 	windowsAppearance: "beam-desktop:windows-appearance",
-	windowsMenu: "beam-desktop:windows-menu"
+	windowsMenu: "beam-desktop:windows-menu",
+	computerUseStatus: "beam-computer-use:status",
+	computerUseSetAllowed: "beam-computer-use:set-allowed",
+	computerUseRequestSession: "beam-computer-use:request-session",
+	computerUseStop: "beam-computer-use:stop",
+	computerUseDemo: "beam-computer-use:demo",
+	computerUseChanged: "beam-computer-use:changed"
 };
 //#endregion
 //#region lib/types/platform-ipc.js
@@ -973,3 +979,27 @@ if (location.protocol === `beam-app:` && location.hostname === "app") {
     }
   } catch {}
 })();
+
+
+/* beam-computer-use-beta */
+(function () {
+	const cu = {
+		status: () => electron.ipcRenderer.invoke("beam-computer-use:status"),
+		setAllowed: (value) => electron.ipcRenderer.invoke("beam-computer-use:set-allowed", !!value),
+		requestSession: () => electron.ipcRenderer.invoke("beam-computer-use:request-session"),
+		stop: () => electron.ipcRenderer.invoke("beam-computer-use:stop"),
+		demo: () => electron.ipcRenderer.invoke("beam-computer-use:demo"),
+		subscribe: (listener) => {
+			const receive = (_e, st) => listener(st);
+			electron.ipcRenderer.on("beam-computer-use:changed", receive);
+			return () => electron.ipcRenderer.removeListener("beam-computer-use:changed", receive);
+		}
+	};
+	if (location.protocol === "beam-app:" && location.hostname === "app" && process.isMainFrame) {
+		electron.contextBridge.exposeInMainWorld("beamComputerUse", cu);
+		try {
+			const base = (typeof createProductApi === "function") ? null : null;
+		} catch {}
+	}
+})();
+

@@ -23,7 +23,7 @@
       <div class="ba-gate-card">
         <img class="ba-gate-mark" src="/assets/beam/mark.svg" width="56" height="56" alt="" />
         <div class="ba-gate-title">beam agent</div>
-        <p class="ba-gate-lead">Облачный агент Assistix. Проекты, сессии и workspace на сервере. Вход только через ASSISTIX ID.</p>
+        <p class="ba-gate-lead">Облачный агент Assistix. Облачные сессии и файлы на сервере. Вход только через ASSISTIX ID.</p>
         <a class="ba-btn ba-btn-primary" id="loginBtn" href="/auth/login.php">Войти с ASSISTIX ID</a>
         <p class="ba-gate-note">Без гостевого режима · доступ по инвайту · <a href="https://agent.assistix.org/download/">Desktop</a></p>
       </div>
@@ -39,8 +39,8 @@
 
         <div class="ba-side-section">
           <div class="ba-sec-head">
-            <span>Projects</span>
-            <button type="button" class="ba-textbtn" id="btnNewProject" title="New project">+</button>
+            <span>Cloud sessions</span>
+            <button type="button" class="ba-textbtn" id="btnNewProject" title="Add cloud session">+</button>
           </div>
           <div class="ba-project-list" id="projectList"></div>
         </div>
@@ -84,7 +84,7 @@
 
         <div class="ba-cloud-bar" id="cloudBar" hidden>
           <span class="ba-cloud-dot" aria-hidden="true"></span>
-          <span id="cloudBarText">Cloud workspace</span>
+          <span id="cloudBarText">Cloud session</span>
         </div>
 
         <div class="ba-chat-scroll acx-scroll" id="chatScroll" data-panel="chat">
@@ -99,7 +99,7 @@
         <div class="ba-process-scroll acx-scroll" id="processScroll" data-panel="process" hidden>
           <div class="ba-cloud-card" id="cloudSessionCard">
             <strong>Cloud session</strong>
-            <p id="cloudSessionLabel">Durable workspace · files persist on server</p>
+            <p id="cloudSessionLabel">Cloud session · files persist on server</p>
           </div>
           <div class="ba-stub">
             <strong>Computer use</strong>
@@ -138,7 +138,7 @@
 
       <nav class="ba-bottom-nav ba-mobile-only" id="bottomNav" aria-label="Primary">
         <button type="button" class="ba-nav-btn is-active" data-tab="chat">Chat</button>
-        <button type="button" class="ba-nav-btn" data-tab="projects">Projects</button>
+        <button type="button" class="ba-nav-btn" data-tab="projects">Cloud sessions</button>
         <button type="button" class="ba-nav-btn" data-tab="process">Process</button>
         <button type="button" class="ba-nav-btn" data-tab="limits">Limits</button>
         <button type="button" class="ba-nav-btn" data-tab="profile">Profile</button>
