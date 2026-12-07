@@ -275,9 +275,9 @@
       resetIn: "Resets in",
       exhaustHint: "When exhausted, that model stops until Monday. Switch to another model with remaining quota.",
       tideTag: "Fast", flareTag: "Style", pineTag: "Precise",
-      tideDesc: "Everyday thinking — quick tasks and coding.",
-      flareDesc: "Style & creative — writing, polish, ideation.",
-      pineDesc: "Precision — harder problems, longer context.",
+      tideDesc: "Tide — DeepSeek 4.1 Flash. Everyday thinking and coding.",
+      flareDesc: "Flare — Hokku 5.5. Style, writing, polish, ideation.",
+      pineDesc: "Pine — GLM Flash. Precision for harder problems.",
       gateTitle: "ASSISTIX ID",
       gateBody: "Sign in with ASSISTIX ID in your browser. Beam Agent continues after you return.",
       gateBrowser: "Sign in with ASSISTIX ID",
@@ -331,9 +331,9 @@
       resetIn: "Сброс через",
       exhaustHint: "Если лимит исчерпан — модель останавливается до понедельника. Можно переключиться на другую с остатком.",
       tideTag: "Быстрая", flareTag: "Стиль", pineTag: "Точная",
-      tideDesc: "Повседневное мышление — быстрые задачи и код.",
-      flareDesc: "Стиль и креатив — тексты, полировка, идеи.",
-      pineDesc: "Точность — сложные задачи и длинный контекст.",
+      tideDesc: "Tide — DeepSeek 4.1 Flash. Повседневные задачи и код.",
+      flareDesc: "Flare — Hokku 5.5. Стиль, тексты, полировка, идеи.",
+      pineDesc: "Pine — GLM Flash. Точность для сложных задач.",
       gateTitle: "ASSISTIX ID",
       gateBody: "Войдите через ASSISTIX ID в браузере. После возврата Beam Agent продолжит работу.",
       gateBrowser: "Войти через ASSISTIX ID",
@@ -384,6 +384,14 @@
   const PRODUCT_CAPS = { tide: 500000, flare: 100000, pine: 10000 };
   const isIntMaxSentinel = (n) => Number.isFinite(n) && (n >= 1e9 || n >= 2147483640);
   const modelsFrom = (data) => {
+    // Guest / logged-out: no invented PRODUCT_CAPS gauges (fake 100%).
+    if (!data?.signedIn || !data?.user || data?.quotas == null) {
+      return [
+        { id: "tide", name: "Tide", limit: null, used: 0, remaining: null, unlimited: false, color: "#f97316", guest: true },
+        { id: "flare", name: "Flare", limit: null, used: 0, remaining: null, unlimited: false, color: "#a78bfa", guest: true },
+        { id: "pine", name: "Pine", limit: null, used: 0, remaining: null, unlimited: false, color: "#34d399", guest: true },
+      ];
+    }
     const q = data?.quotas || {};
     const byId = Object.fromEntries((data?.models || []).map((m) => [m.id, m]));
     const qs = data?.quotaServer || {};
@@ -410,6 +418,7 @@
 
   /* Gauge fill = remaining tokens. Full ring = headroom left; empty = exhausted. Unlimited → 100% + ∞. */
   const usagePctParts = (used, limit, unlimited) => {
+    if (limit === null && !unlimited) return { exact: 0, ring: 0, label: "—", remaining: null };
     if (unlimited || limit == null) return { exact: 100, ring: 100, label: "∞", remaining: null };
     const u = Math.max(0, Number(used) || 0);
     const lim = Math.max(1, Number(limit) || 1);
@@ -740,11 +749,20 @@
     // Mandatory ASSISTIX ID: never leave the app usable while unsigned.
     // During hydrate we still show the OAuth gate (no silent guest UI).
     const signed = !!data?.signedIn && !!data?.user;
+    const offlineLocal = !opts.forceLogin && !!(typeof navigator !== "undefined" && navigator.onLine === false);
     // Soft reconnect: if we believe we're signed in, never slam the login wall for bridgeDown
     if (signed && data?.bridgeDown) {
-      if (gate) { gate.hidden = true; }
+      if (gate) { gate.hidden = true; gate.dataset.mode = "signed"; }
+      document.documentElement.classList.remove("beam-auth-locked");
       document.documentElement.style.overflow = "";
       return true;
+    }
+    /* BEAM_GLOBAL_AUTH_UX_0131: offline / bridge-down without session → local UI stays usable */
+    if (!signed && offlineLocal) {
+      if (gate) { gate.hidden = true; gate.dataset.mode = "offline-local"; }
+      document.documentElement.classList.remove("beam-auth-locked");
+      document.documentElement.style.overflow = "";
+      return false;
     }
     const pending = (!signed && data?.pendingUser) ? data.pendingUser : null;
 
@@ -756,6 +774,7 @@
         gate.dataset.mode = "signed";
       signOutLockUntil = 0; // login ok
       }
+      document.documentElement.classList.remove("beam-auth-locked");
       document.documentElement.style.overflow = "";
       passwordErr = "";
       savedPassword = "";
@@ -770,6 +789,7 @@
       document.documentElement.appendChild(gate);
     }
     gate.hidden = false;
+    document.documentElement.classList.add("beam-auth-locked");
     document.documentElement.style.overflow = "hidden";
 
     if (pending) {
@@ -806,6 +826,7 @@
 
   /* Gauge fill = remaining tokens. Full = headroom; empty = exhausted; unlimited = 100% + ∞. */
   const beamGaugePct = (used, limit, unlimited) => {
+    if (limit === null && !unlimited) return { exact: 0, ring: 0, label: "—", remaining: null };
     if (unlimited || limit == null) return { exact: 100, ring: 100, label: "∞", remaining: null };
     const u = Math.max(0, Number(used) || 0);
     const lim = Math.max(1, Number(limit) || 1);
@@ -976,17 +997,27 @@
   }
 
   /* beam-assistix-login-event */
+  /* BEAM_GLOBAL_AUTH_UX_0131 */
   if (!window.__beamAssistixLoginBound) {
     window.__beamAssistixLoginBound = true;
-    window.addEventListener("beam:assistix-login", () => {
+    const runAssistixLogin = () => {
       try {
         const closeBtn = document.querySelector('[data-shortcut-modal="settings"] button[class*="close"], [data-shortcut-modal="settings"] [class*="Close"]');
         closeBtn?.click();
       } catch {}
       passwordErr = "";
-      ensureAuthGate(lastData || { signedIn: false }, { force: false });
-      try { document.getElementById("beam-auth-gate")?.querySelector('[name="email"]')?.focus(); } catch {}
-    });
+      stickySigned = null;
+      signOutLockUntil = Date.now() + 8000;
+      lastData = { signedIn: false, user: null, pendingUser: null, authWaiting: false, lastAuthError: null, quotas: null, models: (lastData && lastData.models) || [] };
+      try { window.__beamAssistixStatus = Object.assign({}, lastData, { __beamAuthHydrated: true }); } catch {}
+      try { window.__beamAuthHydrated = true; } catch {}
+      try { window.dispatchEvent(new CustomEvent("beam:assistix-updated")); } catch {}
+      try { ensureAuthGate(lastData, { force: true, forceLogin: true }); } catch {}
+      try { startBrowserLogin(); } catch {}
+    };
+    window.addEventListener("beam:assistix-login", runAssistixLogin);
+    window.addEventListener("beam:open-auth", runAssistixLogin);
+    window.addEventListener("beam:sign-in-again", runAssistixLogin);
   }
 
   const setFootExpanded = (which, open) => {
@@ -1034,14 +1065,28 @@
         ev.preventDefault();
         closeProfileModal();
         (async () => {
-          try { await fetch(BRIDGE + "/assistix/logout", { method: "POST" }); } catch {}
+          stickySigned = null;
+          signOutLockUntil = Date.now() + 8000;
+          lastData = { signedIn: false, user: null, pendingUser: null, authWaiting: false, lastAuthError: null, quotas: null, models: [] };
+          try { window.__beamAssistixStatus = Object.assign({}, lastData, { __beamAuthHydrated: true }); } catch {}
+          try {
+            localStorage.removeItem("beam-iron-signed");
+            sessionStorage.removeItem("beam-iron-signed");
+            localStorage.removeItem("beam-iron-user");
+          } catch {}
+          try { window.dispatchEvent(new CustomEvent("beam:assistix-logout")); } catch {}
+          try { await fetch(BRIDGE + "/assistix/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }); } catch {}
           refresh({ force: true });
         })();
       }
       if (act === "login") {
         closeProfileModal();
         passwordErr = "";
-        ensureAuthGate(lastData || { signedIn: false }, { force: false });
+        stickySigned = null;
+        lastData = { signedIn: false, user: null, pendingUser: null, authWaiting: false, lastAuthError: null, quotas: null, models: (lastData && lastData.models) || [] };
+        try { window.__beamAssistixStatus = lastData; } catch {}
+        try { ensureAuthGate(lastData, { force: true }); } catch {}
+        try { startBrowserLogin(); } catch {}
       }
       if (act === "settings") {
         closeProfileModal();
@@ -1269,9 +1314,9 @@
     el.querySelector('[data-act="profile"]')?.addEventListener("click", () => {
       if (!signed) {
         passwordErr = "";
-        ensureAuthGate(lastData || { signedIn: false }, { force: false });
-        const g = gateEl();
-        try { g?.querySelector('[name="email"]')?.focus(); } catch {}
+        stickySigned = null;
+        try { startBrowserLogin(); } catch {}
+        try { ensureAuthGate(lastData || { signedIn: false }, { force: true, forceLogin: true }); } catch {}
         return;
       }
       openProfileModal();
@@ -1534,6 +1579,12 @@ const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
         // Bridge says signed out — trust it. Never keep ghost guest UI.
         stickySigned = null;
         lastData = next;
+        try { /* BEAM_GLOBAL_AUTH_UX_0131 */
+          localStorage.removeItem("beam-iron-signed");
+          sessionStorage.removeItem("beam-iron-signed");
+          localStorage.removeItem("beam-iron-user");
+          window.__beamIronSignedIn = false;
+        } catch {}
       }
       try { window.__beamBridgeDown = false; } catch {}
       authHydrated = true;
@@ -1556,7 +1607,7 @@ const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     }
     /* beam-assistix-status-publish */
     try {
-      window.__beamAssistixStatus = lastData;
+      window.__beamAssistixStatus = Object.assign({}, lastData || {}, { __beamAuthHydrated: authHydrated });
       try { window.__beamAuthHydrated = authHydrated; } catch {} /* beam-0129-boot-comfort: settle/watchdog read this */
       window.dispatchEvent(new CustomEvent("beam:assistix-updated"));
     } catch {}

@@ -1,0 +1,102 @@
+{
+  "at": "2026-12-07T04:32:49.092Z",
+  "version": "0.1.31",
+  "checks": [
+    {
+      "name": "installed-version-0.1.31",
+      "pass": true,
+      "detail": "0.1.31"
+    },
+    {
+      "name": "html-global-auth-mark",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "html-sign-in-again-wired",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "html-offline-local",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "html-clears-iron-sticky",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "snap-matches-mark",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "iron-global-auth",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "iron-no-ghost-unlock-on-signedout",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "chat-sign-in-dispatches-assistix-login",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "cloud-wires-sign-in-again",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "cloud-no-localhost-bridge-left",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "bridge-health",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "name": "status-reachable",
+      "pass": true,
+      "detail": "{\"signedIn\":false}"
+    },
+    {
+      "name": "status-authurl-id",
+      "pass": true,
+      "detail": "https://id.assistix.org/auth/?redirect_uri=http%3A%2F%2F127.0.0.1%3A17865%2Fassistix%2Fcallback&client_id=assistix-agent"
+    },
+    {
+      "name": "unsigned-no-user",
+      "pass": true,
+      "detail": "null"
+    },
+    {
+      "name": "login-post-ok",
+      "pass": true,
+      "detail": "https://id.assistix.org/auth/?redirect_uri=http%3A%2F%2F127.0.0.1%3A17865%2Fassistix%2Fcallback&client_id=assistix-agent&state=eyJhcHAiOiJiZ"
+    },
+    {
+      "name": "logout-sticky",
+      "pass": true,
+      "detail": "{\"a\":false,\"b\":false}"
+    },
+    {
+      "name": "unsigned-ai-blocked",
+      "pass": true,
+      "detail": "status=401 body={\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"code\":\"not_signed_in\",\"message\":\"Sign in with ASSISTIX ID to use Beam Agent"
+    },
+    {
+      "name": "login-page-ok",
+      "pass": true,
+      "detail": "status=200 len=8152"
+    }
+  ],
+  "ok": true
+}

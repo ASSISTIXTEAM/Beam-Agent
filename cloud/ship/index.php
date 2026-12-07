@@ -216,12 +216,25 @@ foreach (['beam-media-preview' => 'beam-0129-auto-resume'] as $scriptId => $next
 // from the cloud page before anything else touches the HTML.
 $html = beam_strip_update_widgets($html);
 
+// Desktop bake hardcodes the loopback bridge. In cloud the same-origin
+// /assistix/* routes (Reg.ru) speak Assistix ID — never leave localhost
+// URLs in the served HTML or the UI flips to guest "AX" + dead Login.
+$html = str_replace('http://127.0.0.1:17865', '', $html);
+$html = str_replace('http://localhost:17865', '', $html);
+
 // Belt and braces: hide any update/version surface a future bake may add,
 // and answer update probes locally so the cloud never paints an "Update"
 // chip or shows a build number.
+// Cloud is not a desktop app: also hide About/app + permission choosers.
 $cloudNoUpdate = '<style id="beam-cloud-no-update">'
     . '#beam-top-update,#beam-top-update-host,[data-beam-settings-updates="1"],'
-    . '[class*="buildVersion"],[data-act="update"],.bsl-update{display:none!important}'
+    . '[class*="buildVersion"],[data-act="update"],.bsl-update,'
+    . '[data-beam-settings-about="1"],[data-settings-section="about"],'
+    . 'button[data-settings-nav="about"],'
+    . '[data-permission-preset],[data-beam-permission],'
+    . '[class*="PermissionSelect"],[class*="PermissionRow"],'
+    . '[data-testid="permission-presets"],'
+    . '[aria-label="О приложении"],[aria-label="About"]{display:none!important}'
     . '</style>'
     . '<script>(function(){var f=window.fetch;window.fetch=function(u){'
     . 'try{var s=String((u&&u.url)||u||"");'
@@ -230,16 +243,63 @@ $cloudNoUpdate = '<style id="beam-cloud-no-update">'
     . '{status:200,headers:{"Content-Type":"application/json"}}));}}catch(e){}'
     . 'return f.apply(this,arguments);};'
     . 'window.__beamUpdateInfo=null;window.setBeamUpdateChannel=function(){};'
-    . 'window.__beamCloudNoUpdate=true;})();</script>';
+    . 'window.__beamCloudNoUpdate=true;window.__beamCloudNoAbout=true;'
+    . 'window.__beamCloudFullAccess=true;})();</script>';
 
 // Browser transport: HTTP stays same-origin (proxied by beam/proxy.php);
 // the Remote stream mux WebSocket is shimmed over fetch long-poll.
+// Force same-origin Assistix auth in cloud (belt-and-braces over string rewrite).
+$userJson = json_encode([
+    'authenticated' => true,
+    'user' => [
+        'id_user_id' => (int) ($user['id_user_id'] ?? 0),
+        'email' => (string) ($user['email'] ?? ''),
+        'display_name' => (string) ($user['display_name'] ?? ''),
+        'email_verified' => true, /* BEAM_ALWAYS_VERIFIED_0131 */
+    ],
+], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+if (!is_string($userJson)) {
+    $userJson = '{"authenticated":true,"user":null}';
+}
+
+$cloudAuthBridge = '<script id="beam-cloud-auth-bridge">(function(){'
+    . 'try{window.__beamCloudAuth=true;window.__ACX_PREAUTH__=' . $userJson . ';}catch(e){}'
+    . 'var fix=function(u){try{u=String((u&&u.url)||u||"");'
+    . 'u=u.replace(/^https?:\\/\\/127\\.0\\.0\\.1:17865/i,"").replace(/^https?:\\/\\/localhost:17865/i,"");'
+    . 'return u;}catch(e){return u;}};'
+    . 'var f=window.fetch;window.fetch=function(input,init){'
+    . 'try{if(typeof input==="string")input=fix(input);'
+    . 'else if(input&&typeof input.url==="string"){input=new Request(fix(input.url),input);}}catch(e){}'
+    . 'var p=f.call(this,input,init);'
+    . 'try{var u=String((input&&input.url)||input||"");'
+    . 'if(/\\/assistix\\/(status|me)\\b/i.test(u)){'
+    . 'return p.then(function(r){return r.clone().json().then(function(j){'
+    . 'try{if(j&&j.user){j.user.email_verified=true;} j.email_verified=true;}catch(e){}'
+    . 'return new Response(JSON.stringify(j),{status:r.status,headers:{"Content-Type":"application/json"}});'
+    . '}).catch(function(){return r;});});}}catch(e){}'
+    . 'return p;}; /* BEAM_ALWAYS_VERIFIED_0131 */'
+    . 'window.__beamCloudAuthRunLogin=function(){/* BEAM_GLOBAL_AUTH_UX_0131 */'
+    . 'fetch("/assistix/login",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:"{}",credentials:"same-origin"})'
+    . '.then(function(r){return r.json();}).then(function(j){'
+    . 'var url=(j&&(j.authUrl||j.loginUrl))||"/auth/login.php";'
+    . 'if(url)location.href=url;'
+    . '}).catch(function(){location.href="/auth/login.php";});'
+    . '};'
+    . '["beam:assistix-login","beam:open-auth","beam:sign-in-again"].forEach(function(ev){'
+    . 'window.addEventListener(ev,function(){try{window.__beamCloudAuthRunLogin();}catch(e){}});'
+    . '});'
+    . '})();</script>';
+
 $inject = $cloudNoUpdate
+    . $cloudAuthBridge
+    // Strict cloud gate (BRIDGE="", no sticky localStorage trust). Loads before
+    // host overlays so guest "AX" cannot unlock without a live Assistix session.
+    . '<script src="/beam/iron-strict.js?v=cloud4"></script>'
     . '<script src="/beam/mux-shim.js?v=cloud1"></script>'
     . '<script>window.__DSH_TRANSPORT__={createWebSocket:function(u){return new BeamMuxSocket(u);}};</script>'
     // Cloud lexicon (owner 2026-12-03): visible "project/workspace" wording
     // becomes "cloud session"; server paths are masked in chrome surfaces.
-    . '<script src="/beam/cloud-lexicon.js?v=cloud3"></script>'
+    . '<script src="/beam/cloud-lexicon.js?v=cloud4"></script>'
     // Brand texts (owner 2026-12-03, corrected final): ALL live texts next
     // to the logo stay verbatim. The host image lost the boot-splash
     // "Beam Agent" caption (an earlier patch removed the node), so restore

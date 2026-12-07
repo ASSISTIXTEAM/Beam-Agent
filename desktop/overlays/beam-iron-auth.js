@@ -5,6 +5,7 @@
   const GATE_ID = "beam-auth-gate";
   const STICKY_KEY = "beam-iron-signed";
   const STICKY_USER = "beam-iron-user";
+  /* BEAM_GLOBAL_AUTH_UX_0131 */
 
   const beamLang = () => {
     try {
@@ -36,7 +37,7 @@
         busy: "Открываем браузер…",
         note: "Только вход через ASSISTIX ID в браузере. Сессия сохраняется на этом ПК.",
         errOpen: "Не удалось открыть вход: ",
-        errBridge: "Нет связи с Beam Agent. Подождите или перезапустите.",
+        errBridge: "Нет связи с Beam Agent. Локальные проекты доступны; облачный ИИ — после восстановления связи.",
       };
     }
     return {
@@ -46,34 +47,34 @@
       busy: "Opening browser…",
       note: "Only ASSISTIX ID browser sign-in. Session stays on this PC.",
       errOpen: "Could not open sign-in: ",
-      errBridge: "No connection to Beam Agent. Wait or relaunch.",
+      errBridge: "No connection to Beam Agent. Local projects stay available; cloud AI resumes when online.",
     };
   };
 
-  const readSticky = () => {
-    try {
-      if (sessionStorage.getItem(STICKY_KEY) === "1") return true;
-      if (localStorage.getItem(STICKY_KEY) === "1") return true;
-    } catch {}
-    return !!window.__beamIronSignedIn;
-  };
+  // Sticky is UX-only memory AFTER a live bridge confirm. Never unlock from
+  // localStorage alone (forging beam-iron-signed must not grant AI/session).
+  const readSticky = () => false;
 
   const writeSticky = (signed, user) => {
     try {
-      if (signed) {
+      // Always clear durable sticky — bridge/session is the only authority.
+      sessionStorage.removeItem(STICKY_KEY);
+      localStorage.removeItem(STICKY_KEY);
+      localStorage.removeItem(STICKY_USER);
+      if (signed && user) {
+        // Ephemeral tab hint only (not trusted for unlock).
         sessionStorage.setItem(STICKY_KEY, "1");
-        localStorage.setItem(STICKY_KEY, "1");
-        if (user) localStorage.setItem(STICKY_USER, JSON.stringify({
-          id: user.id_user_id || user.id || null,
-          email: user.email || "",
-          name: user.name || user.display_name || "",
-        }));
-      } else {
-        sessionStorage.removeItem(STICKY_KEY);
-        localStorage.removeItem(STICKY_KEY);
-        localStorage.removeItem(STICKY_USER);
       }
     } catch {}
+  };
+
+  const isOfflineLocal = () => {
+    try {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
+    } catch {}
+    // Only trust bridgeDown AFTER we ourselves failed to reach the bridge.
+    // Injector may briefly flag bridgeDown during boot — that must not hide the login gate.
+    return consecutiveFails >= 2;
   };
 
   const paintGate = (gate, force) => {
@@ -128,22 +129,22 @@
     }
   };
 
-  const unlock = () => {
+  const unlock = (mode) => {
     const gate = document.getElementById(GATE_ID);
     if (gate) {
       gate.hidden = true;
       gate.setAttribute("hidden", "");
-      gate.dataset.mode = "signed";
+      gate.dataset.mode = mode || "signed";
     }
     document.documentElement.classList.remove("beam-auth-locked");
     document.documentElement.style.overflow = "";
-    window.__beamIronSignedIn = true;
     setErr("");
   };
 
   const lock = () => {
-    ensureDom();
+    window.__beamIronLocalOnly = false;
     window.__beamIronSignedIn = false;
+    ensureDom();
   };
 
   let loginBusy = false;
@@ -158,6 +159,7 @@
       btn.textContent = tr.busy;
     }
     try {
+      try { window.dispatchEvent(new CustomEvent("beam:assistix-login")); } catch {}
       const r = await fetch(BRIDGE + "/assistix/login", {
         method: "POST",
         headers: {
@@ -195,55 +197,64 @@
 
   let busy = false;
   let consecutiveFails = 0;
-  let everConfirmed = readSticky();
-  let signedOutStreak = 0; /* beam-0129-boot-comfort */
+  let everConfirmed = false;
+  let hydrateGrace = true;
 
   const applySigned = (user) => {
-    signedOutStreak = 0; /* beam-0129-boot-comfort */
     consecutiveFails = 0;
+    hydrateGrace = false;
     everConfirmed = true;
+    window.__beamIronLocalOnly = false;
+    window.__beamIronSignedIn = true;
     writeSticky(true, user || null);
-    unlock();
+    unlock("signed");
   };
 
-  const applySignedOut = () => {
-    /* beam-0129-boot-comfort: a sticky/ever-confirmed session needs TWO consecutive
-       authoritative sign-out answers before the gate may appear — one
-       startup-blip "signedIn:false" must never flash the login wall. */
-    if (everConfirmed || readSticky()) {
-      signedOutStreak += 1;
-      if (signedOutStreak < 2) { unlock(); return; }
-    }
-    signedOutStreak = 0;
+  const forceSignOut = () => { /* BEAM_IRON_AUTH_STRICT_0130 */
     consecutiveFails = 0;
+    hydrateGrace = false;
     everConfirmed = false;
     writeSticky(false);
+    window.__beamIronSignedIn = false;
+    if (isOfflineLocal()) {
+      window.__beamIronLocalOnly = true;
+      unlock("offline-local");
+      return;
+    }
     lock();
   };
 
-  /** Survive host/bridge blips: never force re-login while sticky or last known signed-in. */
+  const applySignedOut = () => {
+    forceSignOut();
+  };
+
+  /** Survive host/bridge blips: local features stay available when offline. */
   const keepAliveOnBlip = () => {
     consecutiveFails += 1;
-    if (everConfirmed || readSticky() || window.__beamIronSignedIn) {
-      unlock();
+    // Only keep UI unlocked if bridge previously confirmed a real session —
+    // never from forged localStorage sticky alone.
+    if (everConfirmed && window.__beamIronSignedIn) {
+      unlock("signed");
       return true;
     }
-    // Prefer main injector sticky status when present
     try {
       const st = window.__beamAssistixStatus;
       if (st && st.signedIn && st.user) {
         applySigned(st.user);
         return true;
       }
-      if (st && st.bridgeDown && (st.user || readSticky())) {
-        unlock();
-        return true;
-      }
     } catch {}
-    // First-boot / never signed: wait through a few misses before showing gate + soft error
-    if (consecutiveFails < 4) return true;
+    if (isOfflineLocal() || consecutiveFails >= 2) {
+      // Offline: local projects only — never pretend cloud AI session is live.
+      window.__beamIronLocalOnly = true;
+      window.__beamIronSignedIn = false;
+      writeSticky(false);
+      unlock("offline-local");
+      if (consecutiveFails >= 8) setErr(copy().errBridge);
+      return true;
+    }
+    if (hydrateGrace && consecutiveFails < 3) return true;
     lock();
-    if (consecutiveFails >= 8) setErr(copy().errBridge);
     return false;
   };
 
@@ -254,20 +265,29 @@
       const gate = document.getElementById(GATE_ID);
       if (gate && !gate.hidden && gate.dataset.lang !== beamLang()) paintGate(gate, true);
 
-      // Honor main injector status when it already restored a session (reload / reconnect).
       try {
         const st = window.__beamAssistixStatus;
         if (st && st.signedIn && st.user) {
           applySigned(st.user);
           return;
         }
-        if (st && st.bridgeDown && (everConfirmed || readSticky() || window.__beamIronSignedIn)) {
-          unlock();
+        if (st && st.__beamAuthHydrated !== false && st.signedIn === false && !st.authWaiting) {
+          // Authoritative unsigned from injector — clear ghost sticky immediately.
+          // Offline-local only when the browser/bridge is actually unreachable.
+          if (isOfflineLocal()) {
+            writeSticky(false);
+            window.__beamIronSignedIn = false;
+            window.__beamIronLocalOnly = true;
+            unlock("offline-local");
+          } else {
+            forceSignOut();
+          }
           return;
         }
-        // Authoritative signed-out from hydrated injector — only if not mid-blip
-        if (st && st.__beamAuthHydrated !== false && st.signedIn === false && !st.bridgeDown && !st.authWaiting) {
-          // Don't trust empty status before first hydrate; iron polls bridge itself below.
+        if (st && st.bridgeDown && (everConfirmed || (st.signedIn && st.user))) {
+          unlock("signed");
+          window.__beamIronSignedIn = true;
+          return;
         }
       } catch {}
 
@@ -291,6 +311,7 @@
         keepAliveOnBlip();
         return;
       }
+      hydrateGrace = false;
       if (j.signedIn && j.user) applySigned(j.user);
       else applySignedOut();
     } catch (e) {
@@ -311,53 +332,81 @@
   }
 
   const arm = () => {
-    // Optimistic keep-alive: if we were signed in last session, don't flash the gate
-    // before the first successful /assistix/me (bridge may still be starting).
-    if (readSticky()) {
-      window.__beamIronSignedIn = true;
-      const gate = document.getElementById(GATE_ID);
-      if (gate) {
-        gate.hidden = true;
-        gate.setAttribute("hidden", "");
-      }
-      document.documentElement.classList.remove("beam-auth-locked");
-    }
+    // Fail closed: never unlock from sticky localStorage. Wait for /assistix/me.
+    try {
+      localStorage.removeItem(STICKY_KEY);
+      localStorage.removeItem(STICKY_USER);
+    } catch {}
+    window.__beamIronSignedIn = false;
+    lock();
     let firstPollDone = false;
     const safePoll = async () => {
       await poll();
       firstPollDone = true;
     };
     safePoll();
-    setInterval(safePoll, 8000); /* beam-ui-perf-0120 */
+    setInterval(safePoll, 2500);
     window.addEventListener("focus", () => {
       if (firstPollDone) safePoll();
     });
     window.addEventListener("online", () => safePoll());
+    window.addEventListener("offline", () => {
+      window.__beamIronLocalOnly = true;
+      window.__beamIronSignedIn = false;
+      writeSticky(false);
+      unlock("offline-local");
+    });
     window.addEventListener("beam:assistix-updated", () => {
       try {
         const st = window.__beamAssistixStatus;
         if (st && st.signedIn && st.user) applySigned(st.user);
-        else if (st && st.bridgeDown && (everConfirmed || readSticky())) unlock();
+        else if (st && st.signedIn === false && !st.authWaiting) {
+          if (isOfflineLocal()) {
+            writeSticky(false);
+            window.__beamIronSignedIn = false;
+            window.__beamIronLocalOnly = true;
+            unlock("offline-local");
+          } else forceSignOut();
+        } else if (st && st.bridgeDown && everConfirmed) {
+          // Blip after a confirmed session: keep UI, AI still blocked by bridge.
+          unlock("signed");
+          window.__beamIronSignedIn = true;
+        }
       } catch {}
     });
+    window.addEventListener("beam:assistix-logout", () => { try { forceSignOut(); } catch {} });
+    window.addEventListener("beam:open-auth", () => { try { lock(); startLogin(); } catch {} });
+    window.addEventListener("beam:sign-in-again", () => { try { lock(); startLogin(); } catch {} });
     new MutationObserver(() => {
       if (!firstPollDone) return;
-      if (window.__beamIronSignedIn || readSticky()) {
-        const gate = document.getElementById(GATE_ID);
-        if (gate && !gate.hidden) {
-          // Main injector may have painted gate; if we believe signed-in, hide it again.
-          unlock();
+      try {
+        const st = window.__beamAssistixStatus;
+        if (st && st.signedIn && st.user) {
+          unlock("signed");
+          return;
         }
+        if (st && st.signedIn === false && !st.authWaiting) {
+          if (isOfflineLocal()) {
+            unlock("offline-local");
+          } else if (!document.documentElement.classList.contains("beam-auth-locked")) {
+            lock();
+          }
+          return;
+        }
+      } catch {}
+      if (window.__beamIronLocalOnly && isOfflineLocal()) {
+        unlock("offline-local");
         return;
       }
-      const gate = document.getElementById(GATE_ID);
-      if (!gate || gate.hidden) lock();
-      else if (gate.dataset.lang !== beamLang()) paintGate(gate, true);
+      if (window.__beamIronSignedIn && everConfirmed) {
+        const gate = document.getElementById(GATE_ID);
+        if (gate && !gate.hidden) unlock("signed");
+      }
     }).observe(document.documentElement, {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["hidden", "lang", "data-beam-lang"],
+      attributeFilter: ["hidden", "lang", "data-beam-lang", "class"],
     });
   };
 

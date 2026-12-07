@@ -7,7 +7,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '../..')
 const OUT = path.join(ROOT, 'dist', 'installers')
 const IS_BETA = process.env.BEAM_BETA === '1' || process.argv.includes('--beta')
-const VERSION = IS_BETA ? '0.1.23-beta' : (process.env.BEAM_VERSION || '0.1.30')
+const VERSION = IS_BETA ? '0.1.23-beta' : (process.env.BEAM_VERSION || '0.1.31')
 const EXE = `Beam-Agent-${VERSION}-Setup.exe`
 const GH_URL = `https://github.com/ASSISTIXTEAM/Beam-Agent/releases/download/v${VERSION}/${EXE}`
 const artifact = path.join(OUT, EXE)

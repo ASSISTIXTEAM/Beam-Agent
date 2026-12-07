@@ -82,8 +82,8 @@ function stripEnvFiles(dir) {
 }
 
 const IS_BETA = process.env.BEAM_BETA === '1'
-const INSTALLER_VERSION = IS_BETA ? '0.1.23-beta' : '0.1.30'
-const INSTALLER_VERSION_INFO = IS_BETA ? '0.1.23.0' : '0.1.30.0'
+const INSTALLER_VERSION = IS_BETA ? '0.1.23-beta' : '0.1.31'
+const INSTALLER_VERSION_INFO = IS_BETA ? '0.1.23.0' : '0.1.31.0'
 const INSTALLER_EXE = `Beam-Agent-${INSTALLER_VERSION}-Setup.exe`
 const UPDATE_FEED_URL = 'https://agent.assistix.org/download/'
 const APP_UPDATE_YML_SRC = path.join(ROOT, 'desktop', 'installer', 'app-update.yml')
@@ -990,9 +990,34 @@ if (!IS_BETA) {
   }
 }
 
-// Final stable version stamp (remount-0122 must not leave older version on a 0.1.30 pack).
+// Final global auth UX re-apply (must win over older iron/sidebar patches).
+{
+  const authSync = path.join(ROOT, 'desktop', '_apply-auth-0131-sync.mjs')
+  if (fs.existsSync(authSync)) {
+    console.log('→ Final auth UX sync (_apply-auth-0131-sync.mjs)')
+    const r = spawnSync(process.execPath, [authSync], { cwd: ROOT, encoding: 'utf8', windowsHide: true })
+    if (r.stdout) process.stdout.write(r.stdout)
+    if (r.stderr) process.stderr.write(r.stderr)
+    if (r.status !== 0) throw new Error(`_apply-auth-0131-sync.mjs failed (${r.status})`)
+  }
+  const iron = path.join(ROOT, 'desktop', 'patch-iron-auth-gate.mjs')
+  if (fs.existsSync(iron)) {
+    console.log('→ Final iron-auth overlay install')
+    const r = spawnSync(process.execPath, [iron], { cwd: ROOT, encoding: 'utf8', windowsHide: true })
+    if (r.stdout) process.stdout.write(r.stdout)
+    if (r.stderr) process.stderr.write(r.stderr)
+  }
+  const htmlPath = path.join(DIST, 'resources', 'app', 'beam', 'node_modules', '@assistix', 'beam-web-frontend', 'dist', 'index.html')
+  const htmlText = fs.existsSync(htmlPath) ? fs.readFileSync(htmlPath, 'utf8') : ''
+  if (!htmlText.includes('BEAM_GLOBAL_AUTH_UX_0131')) {
+    throw new Error('Pack abort: BEAM_GLOBAL_AUTH_UX_0131 missing from frontend index.html')
+  }
+  console.log('→ Assert OK: global auth UX 0.1.31 markers present')
+}
+
+// Final stable version stamp (remount-0122 must not leave older version on a 0.1.31 pack).
 if (!IS_BETA) {
-  const stamp = '0.1.30'
+  const stamp = '0.1.31'
   const pkgs = [
     path.join(RUNTIME_APP, 'package.json'),
     path.join(RUNTIME_APP, 'beam', 'package.json'),

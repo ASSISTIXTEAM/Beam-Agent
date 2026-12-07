@@ -2,11 +2,11 @@
 ; SourceDir / OutDir / IconFile can be overridden via ISCC /D flags (packager uses short SUBST paths).
 #define MyAppName "Beam Agent"
 #ifndef MyAppVersion
-  #define MyAppVersion "0.1.30"
+  #define MyAppVersion "0.1.31"
 #endif
 ; Numeric VERSIONINFO (Windows rejects prerelease tags like 0.1.23-beta)
 #ifndef MyVersionInfo
-  #define MyVersionInfo "0.1.30.0"
+  #define MyVersionInfo "0.1.31.0"
 #endif
 #define MyAppPublisher "ASSISTIX"
 #define MyAppURL "https://agent.assistix.org/download/"
