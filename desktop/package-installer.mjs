@@ -66,6 +66,28 @@ function findIscc() {
   return null
 }
 
+/** Windows AV/indexer can briefly lock package.json / main.js mid-pack. */
+function runNodePatch(scriptPath, { required = true, retries = 4, label } = {}) {
+  const name = label || path.basename(scriptPath)
+  let last = null
+  for (let i = 0; i < retries; i++) {
+    const r = spawnSync(process.execPath, [scriptPath], { cwd: ROOT, encoding: 'utf8', windowsHide: true })
+    if (r.stdout) process.stdout.write(r.stdout)
+    if (r.stderr) process.stderr.write(r.stderr)
+    if (r.status === 0) return r
+    last = r
+    const errText = `${r.stderr || ''}\n${r.stdout || ''}`
+    const lockish = /UNKNOWN: unknown error, open|EBUSY|EPERM|EACCES|resource busy|locked/i.test(errText)
+    if (!lockish || i === retries - 1) break
+    const waitMs = 700 * (i + 1)
+    console.warn(`→ ${name} hit file lock; retry ${i + 1}/${retries - 1} in ${waitMs}ms`)
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, waitMs)
+  }
+  if (required) throw new Error(`${name} failed (${last && last.status})`)
+  console.warn(`→ ${name} exited`, last && last.status)
+  return last
+}
+
 function stripEnvFiles(dir) {
   if (!fs.existsSync(dir)) return 0
   let n = 0
@@ -82,8 +104,8 @@ function stripEnvFiles(dir) {
 }
 
 const IS_BETA = process.env.BEAM_BETA === '1'
-const INSTALLER_VERSION = IS_BETA ? '0.1.23-beta' : '0.1.31'
-const INSTALLER_VERSION_INFO = IS_BETA ? '0.1.23.0' : '0.1.31.0'
+const INSTALLER_VERSION = IS_BETA ? '0.1.23-beta' : '0.1.32'
+const INSTALLER_VERSION_INFO = IS_BETA ? '0.1.23.0' : '0.1.32.0'
 const INSTALLER_EXE = `Beam-Agent-${INSTALLER_VERSION}-Setup.exe`
 const UPDATE_FEED_URL = 'https://agent.assistix.org/download/'
 const APP_UPDATE_YML_SRC = path.join(ROOT, 'desktop', 'installer', 'app-update.yml')
@@ -564,10 +586,7 @@ for (const name of [
   const script = path.join(ROOT, 'desktop', name)
   if (!fs.existsSync(script)) continue
   console.log('→ Applying', name)
-  const r = spawnSync(process.execPath, [script], { cwd: ROOT, encoding: 'utf8', windowsHide: true })
-  if (r.stdout) process.stdout.write(r.stdout)
-  if (r.stderr) process.stderr.write(r.stderr)
-  if (r.status !== 0) throw new Error(`${name} failed (${r.status})`)
+  runNodePatch(script, { required: true, label: name })
 }
 
 // 0.1.29 AUTO-RESUME — AFTER composer UX (TurnError rows + hidden Continue exist);
@@ -628,10 +647,7 @@ if (IS_BETA) {
   const remountFix = path.join(ROOT, 'desktop', 'patch-remount-loop-0122.mjs')
   if (fs.existsSync(remountFix)) {
     console.log('→ Applying patch-remount-loop-0122.mjs (FINAL remount guard)')
-    const r = spawnSync(process.execPath, [remountFix], { cwd: ROOT, encoding: 'utf8', windowsHide: true })
-    if (r.stdout) process.stdout.write(r.stdout)
-    if (r.stderr) process.stderr.write(r.stderr)
-    if (r.status !== 0) throw new Error(`patch-remount-loop-0122.mjs failed (${r.status})`)
+    runNodePatch(remountFix, { required: true, label: 'patch-remount-loop-0122.mjs' })
   }
 }
 
@@ -864,10 +880,7 @@ if (!IS_BETA) {
   const bootComfort = path.join(ROOT, 'desktop', 'patch-0129-boot-comfort.mjs')
   if (!fs.existsSync(bootComfort)) throw new Error('Pack abort: patch-0129-boot-comfort.mjs missing (themed splash / no auth flash)')
   console.log('→ Applying patch-0129-boot-comfort.mjs (themed splash, no auth-gate flash, fast settle)')
-  const r = spawnSync(process.execPath, [bootComfort], { cwd: ROOT, encoding: 'utf8', windowsHide: true })
-  if (r.stdout) process.stdout.write(r.stdout)
-  if (r.stderr) process.stderr.write(r.stderr)
-  if (r.status !== 0) throw new Error(`patch-0129-boot-comfort.mjs failed (${r.status})`)
+  runNodePatch(bootComfort, { required: true, label: 'patch-0129-boot-comfort.mjs' })
   const distHtml = path.join(DIST, 'resources', 'app', 'beam', 'node_modules', '@assistix', 'beam-web-frontend', 'dist', 'index.html')
   const distCss = path.join(DIST, 'resources', 'app', 'beam', 'node_modules', '@assistix', 'beam-web-frontend', 'dist', 'assets', 'beam-override.css')
   const distMain2 = path.join(DIST, 'resources', 'app', 'lib', 'main.js')
@@ -876,7 +889,15 @@ if (!IS_BETA) {
     if (!htmlT.includes(need)) throw new Error(`Pack abort: ${need} missing from dist frontend index.html (boot comfort half-applied)`)
   }
   if (!fs.readFileSync(distCss, 'utf8').includes('beam-0129-boot-comfort')) throw new Error('Pack abort: beam-0129-boot-comfort missing from dist beam-override.css')
-  if (!fs.readFileSync(distMain2, 'utf8').includes('beam-0129-boot-comfort')) throw new Error('Pack abort: beam-0129-boot-comfort window background missing from dist main.js')
+  const mainT2 = fs.readFileSync(distMain2, 'utf8')
+  // Window bg may come from boot-comfort OR later white-boot / theme fills.
+  const hasBootBg =
+    mainT2.includes('beam-0129-boot-comfort') ||
+    mainT2.includes('beam-white-boot') ||
+    /backgroundColor:\s*(chromeFallbackFill\(\)|"#[0-9A-Fa-f]{3,8}"|"[^"]+")/.test(mainT2)
+  if (!hasBootBg) {
+    throw new Error('Pack abort: window backgroundColor missing from dist main.js (boot comfort / white-boot)')
+  }
   console.log('→ Assert OK: 0.1.29 boot comfort in dist (themed splash + no pre-hydrate auth gate + 180ms settle)')
 }
 
@@ -990,6 +1011,36 @@ if (!IS_BETA) {
   }
 }
 
+// Подключения / GitHub tool-web — MUST ship with output.render.
+// Broken inject (github without output.render) crashes defineTool →
+// agent-preset/invalid and breaks New project + session resume.
+{
+  const connectors = path.join(ROOT, 'cloud', 'ship', 'beam', 'patch-connectors.mjs')
+  if (!fs.existsSync(connectors)) throw new Error('Pack abort: cloud/ship/beam/patch-connectors.mjs missing')
+  console.log('→ Applying patch-connectors.mjs (github tool output.render hardening)')
+  const r = spawnSync(process.execPath, [connectors], { cwd: ROOT, encoding: 'utf8', windowsHide: true })
+  if (r.stdout) process.stdout.write(r.stdout)
+  if (r.stderr) process.stderr.write(r.stderr)
+  if (r.status !== 0) throw new Error(`patch-connectors.mjs failed (${r.status})`)
+  const toolWeb = path.join(
+    DIST,
+    'resources',
+    'app',
+    'beam',
+    'node_modules',
+    '@assistix',
+    'beam-tool-web',
+    'lib',
+    'index.js',
+  )
+  const toolText = fs.existsSync(toolWeb) ? fs.readFileSync(toolWeb, 'utf8') : ''
+  // Description + parameters can push render well past 4k chars from name:"github".
+  if (!toolText.includes('BEAM_GITHUB_TOOL_OUTPUT') || !/name:\s*"github"[\s\S]{0,12000}?render:\s*\(/.test(toolText)) {
+    throw new Error('Pack abort: github tool missing BEAM_GITHUB_TOOL_OUTPUT / output.render in dist beam-tool-web')
+  }
+  console.log('→ Assert OK: github tool output.render present in dist beam-tool-web')
+}
+
 // Final global auth UX re-apply (must win over older iron/sidebar patches).
 {
   const authSync = path.join(ROOT, 'desktop', '_apply-auth-0131-sync.mjs')
@@ -1012,12 +1063,21 @@ if (!IS_BETA) {
   if (!htmlText.includes('BEAM_GLOBAL_AUTH_UX_0131')) {
     throw new Error('Pack abort: BEAM_GLOBAL_AUTH_UX_0131 missing from frontend index.html')
   }
-  console.log('→ Assert OK: global auth UX 0.1.31 markers present')
+  const ironPath = path.join(DIST, 'resources', 'app', 'beam', 'node_modules', '@assistix', 'beam-web-frontend', 'dist', 'assets', 'beam-iron-auth.js')
+  const ironText = fs.existsSync(ironPath) ? fs.readFileSync(ironPath, 'utf8') : ''
+  // 0.1.32: Assistix login must not flash before /assistix/me resolves.
+  if (!ironText.includes('holdPreauth') || !ironText.includes('beam-auth-no-flicker-0132')) {
+    throw new Error('Pack abort: beam-auth-no-flicker-0132 / holdPreauth missing from dist beam-iron-auth.js')
+  }
+  if (!htmlText.includes('beam-auth-no-flicker-0132') || !htmlText.includes('never invent guest logout')) {
+    throw new Error('Pack abort: beam-auth-no-flicker-0132 injector soft-fail guard missing from dist index.html')
+  }
+  console.log('→ Assert OK: global auth UX 0.1.31 + Assistix login no-flicker (holdPreauth) present')
 }
 
 // Final stable version stamp (remount-0122 must not leave older version on a 0.1.31 pack).
 if (!IS_BETA) {
-  const stamp = '0.1.31'
+  const stamp = '0.1.32'
   const pkgs = [
     path.join(RUNTIME_APP, 'package.json'),
     path.join(RUNTIME_APP, 'beam', 'package.json'),

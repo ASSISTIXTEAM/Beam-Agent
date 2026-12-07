@@ -211,23 +211,37 @@ function patchHtml(file) {
     "start-no-gate", { required: true });
   s = r.s; if (r.n) edits.push("start-no-gate");
 
-  r = rep(s,
-    `    if (!isSignedPayload(lastData)) {\n      ensureAuthGate(lastData || { signedIn: false, user: null }, { force: true });\n    }`,
-    `    if (authHydrated && !isSignedPayload(lastData)) { /* ${MARK}: no gate pre-hydrate */\n      ensureAuthGate(lastData || { signedIn: false, user: null }, { force: true });\n    }`,
-    "observer-no-gate", { required: true });
-  s = r.s; if (r.n) edits.push("observer-no-gate");
+  // 0.1.31+ trees often already carry authHydrated guards via boot-comfort
+  // and/or beam-loader-0131 (force:false observer). Treat those as applied.
+  if (s.includes("authHydrated && !isSignedPayload(lastData)")) {
+    edits.push("observer-no-gate:already");
+  } else {
+    r = rep(s,
+      `    if (!isSignedPayload(lastData)) {\n      ensureAuthGate(lastData || { signedIn: false, user: null }, { force: true });\n    }`,
+      `    if (authHydrated && !isSignedPayload(lastData)) { /* ${MARK}: no gate pre-hydrate */\n      ensureAuthGate(lastData || { signedIn: false, user: null }, { force: true });\n    }`,
+      "observer-no-gate", { required: true });
+    s = r.s; if (r.n) edits.push("observer-no-gate");
+  }
 
-  r = rep(s,
-    `      if (!isSignedPayload(lastData)) {\n        const g = gateEl();`,
-    `      if (authHydrated && !isSignedPayload(lastData)) { /* ${MARK}: no gate pre-hydrate */\n        const g = gateEl();`,
-    "interval-no-gate", { required: true });
-  s = r.s; if (r.n) edits.push("interval-no-gate");
+  if (s.includes("authHydrated && !isSignedPayload(lastData)")) {
+    edits.push("interval-no-gate:already");
+  } else {
+    r = rep(s,
+      `      if (!isSignedPayload(lastData)) {\n        const g = gateEl();`,
+      `      if (authHydrated && !isSignedPayload(lastData)) { /* ${MARK}: no gate pre-hydrate */\n        const g = gateEl();`,
+      "interval-no-gate", { required: true });
+    s = r.s; if (r.n) edits.push("interval-no-gate");
+  }
 
-  r = rep(s,
-    `      ensureAuthGate(data, { force: !isSignedPayload(data) });`,
-    `      if (authHydrated) ensureAuthGate(data, { force: !isSignedPayload(data) }); /* ${MARK}: no gate pre-hydrate */`,
-    "run-no-gate", { required: true });
-  s = r.s; if (r.n) edits.push("run-no-gate");
+  if (s.includes("authHydrated) ensureAuthGate(data") || s.includes("if (authHydrated) ensureAuthGate(data")) {
+    edits.push("run-no-gate:already");
+  } else {
+    r = rep(s,
+      `      ensureAuthGate(data, { force: !isSignedPayload(data) });`,
+      `      if (authHydrated) ensureAuthGate(data, { force: !isSignedPayload(data) }); /* ${MARK}: no gate pre-hydrate */`,
+      "run-no-gate", { required: true });
+    s = r.s; if (r.n) edits.push("run-no-gate");
+  }
 
   if (s.includes("window.__beamAuthHydrated = authHydrated")) {
     // already published (incl. BEAM_GLOBAL_AUTH_UX_0131 Object.assign form)
@@ -264,8 +278,12 @@ function patchHtml(file) {
   body = sr.s; if (sr.n) edits.push("watchdog-auth-guard");
   s = s.slice(0, wd.i) + body + s.slice(wd.j);
 
-  const need = ['id="beam-0129-theme-boot"', "no gate pre-hydrate", "__beamAuthHydrated = authHydrated", "SETTLE_MS = 180"];
+  const need = ['id="beam-0129-theme-boot"', "__beamAuthHydrated = authHydrated", "SETTLE_MS = 180"];
   for (const n of need) if (!s.includes(n)) throw new Error(`${MARK}: post-check missing "${n}" in ${file}`);
+  // "no gate pre-hydrate" comment OR equivalent authHydrated guard from loader-0131
+  if (!s.includes("no gate pre-hydrate") && !s.includes("authHydrated && !isSignedPayload(lastData)")) {
+    throw new Error(`${MARK}: post-check missing pre-hydrate gate guard in ${file}`);
+  }
 
   if (s !== before) fs.writeFileSync(file, s);
   console.log("html", path.relative(ROOT, file), "edits:", edits.join(",") || "(already)");
@@ -315,6 +333,11 @@ function patchIron(file) {
 function patchMain(file) {
   let s = fs.readFileSync(file, "utf8");
   if (s.includes(MARK + ": window matches theme")) { console.log("main ok", path.relative(ROOT, file)); return 0; }
+  // Later white-boot / theme patches may already set backgroundColor.
+  if (/backgroundColor:\s*(chromeFallbackFill\(\)|"[^"]+")/.test(s) && s.includes("width: 1280")) {
+    console.log("main ok", path.relative(ROOT, file), "(bg already)");
+    return 0;
+  }
   const r = rep(s,
     `\t\twidth: 1280,\n\t\theight: 820,\n\t\tminWidth: 520,`,
     `\t\twidth: 1280,\n\t\theight: 820,\n\t\tbackgroundColor: chromeFallbackFill(), /* ${MARK}: window matches theme before first paint */\n\t\tminWidth: 520,`,

@@ -1,0 +1,922 @@
+/* beam-cloud-ux-0207
+   Cloud only (linked from index.php). Desktop app does not load this file.
+   Original Tide / Flare / Pine quota gauges, phone rail polish,
+   composer baseline, header menu glyph. */
+
+:root {
+  --beam-menu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='6' width='18' height='2' rx='1' fill='black'/%3E%3Crect x='3' y='11' width='18' height='2' rx='1' fill='black'/%3E%3Crect x='3' y='16' width='18' height='2' rx='1' fill='black'/%3E%3C/svg%3E");
+}
+
+/* The host shell measures the frame with a ResizeObserver and collapses the
+   sidebar when that width crosses 1024px. A vertical scrollbar, or rail
+   content appearing and disappearing, changes the measured width by ~15px
+   and the sidebar then snaps shut and open. Pin the shell to the viewport
+   so content visibility cannot change the width the host reads. */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+#root,
+[class*="mP3x-q_frame"] {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+[class*="mP3x-q_frame"] > * {
+  min-width: 0;
+}
+#beam-mobile-scrim {
+  position: fixed;
+  inset: 0;
+}
+
+/* ===== Quota rings: original Tide / Flare / Pine row (percent or ∞ in the center) ===== */
+/* The sidebar shell already insets this column. Extra horizontal padding
+   with width:100% (content-box) shifted rings and profile right of the
+   session rows and overflowed the foot. Padding stays 0; border-box keeps
+   the anti-jitter width pin from adding that indent. */
+#beam-side-limits {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-top: auto !important;
+  margin-right: 0 !important;
+  margin-bottom: 8px !important;
+  margin-left: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+#beam-side-limits .bsl-rings,
+#beam-side-limits .bsl-rings:hover,
+#beam-side-limits .bsl-rings[aria-expanded="true"] {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: auto !important;
+  min-height: 112px !important;
+  margin: 0 0 4px !important;
+  padding: 14px 10px 14px !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  border-radius: 14px !important;
+  background: rgba(255, 255, 255, 0.03) !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-rings,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-rings:hover,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-rings[aria-expanded="true"] {
+  border-color: rgba(10, 36, 34, 0.08) !important;
+  background: rgba(10, 36, 34, 0.04) !important;
+  box-shadow: none !important;
+}
+#beam-side-limits .bsl-ring,
+#beam-side-limits .bsl-rings .bsl-ring {
+  flex: 1 1 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: auto !important;
+  min-height: 0 !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+#beam-side-limits .bsl-chart {
+  position: relative !important;
+  width: 56px !important;
+  height: 56px !important;
+  flex: none !important;
+}
+#beam-side-limits .bsl-chart svg {
+  display: block !important;
+  width: 56px !important;
+  height: 56px !important;
+}
+#beam-side-limits .bsl-pct {
+  position: absolute !important;
+  inset: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1 !important;
+  visibility: visible !important;
+}
+#beam-side-limits .bsl-label,
+#beam-side-limits .bsl-rings .bsl-label,
+#beam-side-limits .bsl-ring > .bsl-label {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  position: static !important;
+  width: auto !important;
+  max-width: 100% !important;
+  min-height: 16px !important;
+  height: auto !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  clip: auto !important;
+  clip-path: none !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  letter-spacing: 0.01em !important;
+  color: #b7d0cb !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-label,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-rings .bsl-label,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-ring > .bsl-label {
+  color: #3d5c57 !important;
+}
+
+/* Narrow icon rail: avatar only, centered under the rings */
+html.beam-rail-narrow #beam-side-limits .bsl-foot-row {
+  width: auto !important;
+  min-height: 0 !important;
+  justify-content: center !important;
+  gap: 0 !important;
+  padding: 0 !important;
+}
+html.beam-rail-narrow #beam-side-limits .bsl-usercol,
+html.beam-rail-narrow #beam-side-limits .bsl-name,
+html.beam-rail-narrow #beam-side-limits .bsl-email,
+html.beam-rail-narrow #beam-side-limits .bsl-gear,
+html.beam-rail-narrow #beam-side-limits .bsl-logout {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  overflow: hidden !important;
+}
+html.beam-rail-narrow #beam-side-limits .bsl-profile {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  margin: 8px auto 0 !important;
+  gap: 0 !important;
+  justify-content: center !important;
+  border-radius: 50% !important;
+  flex: none !important;
+}
+html.beam-rail-narrow #beam-side-limits .bsl-avatar {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 50% !important;
+}
+
+/* ===== Phone: avatar under the logo, looser rail icons, composer baseline ===== */
+html.beam-cloud-phone-avatar #beam-side-limits .bsl-profile {
+  position: fixed !important;
+  top: var(--beam-avatar-top, 68px) !important;
+  left: var(--beam-avatar-left, 15px) !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  z-index: 40 !important;
+  border-radius: 50% !important;
+  justify-content: center !important;
+}
+html.beam-cloud-phone .beam-phone-navbtn {
+  margin-top: 7px !important;
+  margin-bottom: 7px !important;
+}
+html.beam-cloud-phone .beam-phone-navbtn.beam-phone-nav-first {
+  margin-top: 50px !important;
+}
+
+@media (max-width: 900px) {
+  [class*="GRgSLq_card"] [class*="footer"],
+  [class*="GRgSLq_card"] [class*="Footer"],
+  [class*="composerSeat"] [class*="footer"],
+  [class*="composerSeat"] [class*="Footer"],
+  [class*="composerStack"] [class*="footer"],
+  [data-composer-seat] [class*="footer"],
+  [class*="GRgSLq_card"] [class*="toolbar"],
+  [class*="composerSeat"] [class*="toolbar"] {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    height: auto !important;
+    min-height: 40px !important;
+    max-height: 48px !important;
+    margin-top: auto !important;
+    position: relative !important;
+  }
+  [class*="GRgSLq_card"] [class*="footer"] > *,
+  [class*="composerSeat"] [class*="footer"] > *,
+  [class*="composerStack"] [class*="footer"] > *,
+  [data-composer-seat] [class*="footer"] > *,
+  [class*="modelPicker"],
+  [class*="ModelPicker"],
+  [class*="modelSelect"],
+  [class*="ModelSelect"] {
+    align-self: center !important;
+    height: auto !important;
+    max-height: 36px !important;
+    min-height: 0 !important;
+    position: relative !important;
+    top: auto !important;
+    bottom: auto !important;
+    inset: auto !important;
+    flex: 0 0 auto !important;
+  }
+  [class*="GRgSLq_card"] button,
+  [class*="composerSeat"] button,
+  [class*="composerStack"] button,
+  [data-composer-seat] button {
+    align-self: center !important;
+    height: auto !important;
+    max-height: 40px !important;
+    position: relative !important;
+    top: auto !important;
+    bottom: auto !important;
+    flex: 0 0 auto !important;
+  }
+}
+
+/* ===== Header menu (three bars) on the left sidebar toggle ===== */
+button.wtg9ga_toggle,
+button[aria-label="Свернуть боковую панель"],
+button[aria-label="Открыть боковую панель"],
+button[aria-label="Collapse sidebar"],
+button[aria-label="Expand sidebar"],
+button[aria-label="Toggle sidebar"] {
+  color: #d7ebe7 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) button.wtg9ga_toggle,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) button[aria-label="Свернуть боковую панель"],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) button[aria-label="Открыть боковую панель"] {
+  color: #16302d !important;
+}
+button.wtg9ga_toggle svg:not([data-beam-menu-fixed]),
+button[aria-label="Свернуть боковую панель"] svg:not([data-beam-menu-fixed]),
+button[aria-label="Открыть боковую панель"] svg:not([data-beam-menu-fixed]),
+button[aria-label="Collapse sidebar"] svg:not([data-beam-menu-fixed]),
+button[aria-label="Expand sidebar"] svg:not([data-beam-menu-fixed]),
+button[aria-label="Toggle sidebar"] svg:not([data-beam-menu-fixed]) {
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  min-height: 18px !important;
+  display: block !important;
+  color: inherit !important;
+  background-color: currentColor !important;
+  -webkit-mask: var(--beam-menu-icon) center / contain no-repeat !important;
+  mask: var(--beam-menu-icon) center / contain no-repeat !important;
+}
+button.wtg9ga_toggle svg:not([data-beam-menu-fixed]) *,
+button[aria-label="Свернуть боковую панель"] svg:not([data-beam-menu-fixed]) *,
+button[aria-label="Открыть боковую панель"] svg:not([data-beam-menu-fixed]) *,
+button[aria-label="Collapse sidebar"] svg:not([data-beam-menu-fixed]) *,
+button[aria-label="Expand sidebar"] svg:not([data-beam-menu-fixed]) *,
+button[aria-label="Toggle sidebar"] svg:not([data-beam-menu-fixed]) * {
+  opacity: 0 !important;
+}
+svg[data-beam-menu-fixed] {
+  display: block !important;
+  width: 18px !important;
+  height: 18px !important;
+  background: none !important;
+  -webkit-mask: none !important;
+  mask: none !important;
+  color: inherit !important;
+  overflow: visible !important;
+}
+svg[data-beam-menu-fixed] rect {
+  fill: currentColor !important;
+  opacity: 1 !important;
+}
+
+/* ===== Phone drawer (kept from the previous cloud-mobile layer) ===== */
+@media (hover: none), (pointer: coarse) {
+  button,
+  a,
+  [role="button"],
+  [role="treeitem"],
+  [role="menuitem"] {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+}
+
+@media (max-width: 720px) {
+  .mP3x-q_frame:not([data-sidebar-collapsed="true"]) {
+    grid-template-columns: 0px minmax(0px, 1fr) 0px !important;
+  }
+  .mP3x-q_frame:not([data-sidebar-collapsed="true"]) .mP3x-q_centerCol {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+  }
+  .mP3x-q_frame:not([data-sidebar-collapsed="true"]) .mP3x-q_sidebarCol {
+    position: fixed !important;
+    inset: 0 auto 0 0;
+    z-index: 80;
+    width: min(86%, 320px) !important;
+    max-width: 86%;
+    border-right: 0 !important;
+    border-radius: 0 16px 16px 0;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    box-shadow:
+      28px 0 64px -18px rgba(0, 0, 0, 0.5),
+      0 0 0 1px var(--dsw-alias-border-l3, rgba(0, 0, 0, 0.08));
+    -webkit-overflow-scrolling: touch;
+  }
+  .mP3x-q_sidebarCol [role="treeitem"] {
+    min-height: 40px;
+  }
+  .mP3x-q_sidebarCol {
+    scrollbar-width: none;
+  }
+  .mP3x-q_sidebarCol::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+  }
+  #beam-mobile-open {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    margin-right: 2px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  #beam-mobile-open:active {
+    background: color-mix(in srgb, currentColor 12%, transparent);
+  }
+  .mP3x-q_frame:not([data-sidebar-collapsed="true"]) #beam-mobile-open {
+    visibility: hidden;
+  }
+  #beam-mobile-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 75;
+    background: rgba(6, 12, 11, 0.38);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+  }
+  #beam-mobile-scrim.on {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* Access-level chrome marked by the companion script */
+.beam-cloud-access-hidden,
+[data-beam-cloud-access="hidden"] {
+  display: none !important;
+}
+
+/* ===== beam-outline-error-actions =====
+   Failure actions (Continue / Продолжить, Sign in again / Войти снова,
+   Open Limits / Открыть лимиты, retry, auto-resume cancel) use the same
+   outline control as settings «Открыть» / «Управление»
+   (linkButton: transparent fill, .5px border, label color, 36px,
+   radius var(--dsw-radius-md), 16px icon).
+   Click handlers are unchanged.
+   ===== */
+.beam-gen-error-btn,
+.beam-gen-error-btn.is-primary,
+.beam-gen-error-btn.beam-continue-btn,
+button[data-beam-continue-btn="1"],
+[data-beam-auto-resume-cancel],
+#beam-quota-softblock .beam-gen-error-btn,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn.is-primary,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn:not(.is-primary),
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn.beam-continue-btn,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) button[data-beam-continue-btn="1"],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-beam-auto-resume-cancel],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-quota-softblock .beam-gen-error-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  box-sizing: border-box !important;
+  flex: none !important;
+  width: auto !important;
+  max-width: none !important;
+  min-width: 58px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 14px !important;
+  border: 0.5px solid var(--dsw-alias-border-l3, rgba(255, 255, 255, 0.12)) !important;
+  border-radius: var(--dsw-radius-md, 16px) !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  color: var(--dsw-alias-label-primary, #eaf5f3) !important;
+  box-shadow: none !important;
+  filter: none !important;
+  text-decoration: none !important;
+  font-family: inherit !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  font-style: normal !important;
+  line-height: 22px !important;
+  letter-spacing: normal !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+}
+.beam-gen-error-btn:hover,
+.beam-gen-error-btn.is-primary:hover,
+.beam-gen-error-btn.beam-continue-btn:hover,
+button[data-beam-continue-btn="1"]:hover,
+[data-beam-auto-resume-cancel]:hover,
+#beam-quota-softblock .beam-gen-error-btn:hover,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn:hover,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn.is-primary:hover,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn:not(.is-primary):hover,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn.beam-continue-btn:hover,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) button[data-beam-continue-btn="1"]:hover,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-beam-auto-resume-cancel]:hover,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-quota-softblock .beam-gen-error-btn:hover {
+  background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.05)) !important;
+  background-color: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.05)) !important;
+  background-image: none !important;
+  border-color: var(--dsw-alias-border-l3, rgba(255, 255, 255, 0.12)) !important;
+  color: var(--dsw-alias-label-primary, #eaf5f3) !important;
+  filter: none !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn.is-primary,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn:not(.is-primary),
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn.beam-continue-btn,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) button[data-beam-continue-btn="1"],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-beam-auto-resume-cancel],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-quota-softblock .beam-gen-error-btn {
+  color: var(--dsw-alias-label-primary, #102420) !important;
+  border-color: var(--dsw-alias-border-l3, rgba(10, 36, 34, 0.22)) !important;
+}
+.beam-gen-error-btn.beam-continue-btn::before,
+button[data-beam-continue-btn="1"]::before,
+[data-beam-gen-error="AUTH"] .beam-gen-error-btn:not(.beam-continue-btn):not([data-beam-continue-btn])::before,
+[data-beam-gen-error="ACCOUNT_SIGN_IN_REQUIRED"] .beam-gen-error-btn:not(.beam-continue-btn):not([data-beam-continue-btn])::before,
+[data-beam-gen-error="ACCOUNT_SIGNED_OUT"] .beam-gen-error-btn:not(.beam-continue-btn):not([data-beam-continue-btn])::before,
+[data-beam-gen-error="QUOTA"] .beam-gen-error-btn:not(.beam-continue-btn):not([data-beam-continue-btn])::before,
+[data-beam-gen-error="ACCOUNT_QUOTA"] .beam-gen-error-btn:not(.beam-continue-btn):not([data-beam-continue-btn])::before,
+.beam-gen-error-btn[data-act="limits"]::before,
+#beam-quota-softblock .beam-gen-error-btn:not(.beam-continue-btn):not([data-beam-continue-btn])::before {
+  content: "" !important;
+  width: 16px !important;
+  height: 16px !important;
+  flex: none !important;
+  display: block !important;
+  background-color: currentColor !important;
+  background-image: none !important;
+  -webkit-mask-position: center !important;
+  -webkit-mask-repeat: no-repeat !important;
+  -webkit-mask-size: contain !important;
+  mask-position: center !important;
+  mask-repeat: no-repeat !important;
+  mask-size: contain !important;
+}
+[data-beam-gen-error="AUTH"] .beam-gen-error-btn:not(.beam-continue-btn):not([data-beam-continue-btn])::before,
+[data-beam-gen-error="ACCOUNT_SIGN_IN_REQUIRED"] .beam-gen-error-btn:not(.beam-continue-btn):not([data-beam-continue-btn])::before,
+[data-beam-gen-error="ACCOUNT_SIGNED_OUT"] .beam-gen-error-btn:not(.beam-continue-btn):not([data-beam-continue-btn])::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M12%2015L15%2012M15%2012L12%209M15%2012H5%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-opacity%3D%220.4%22%2F%3E%3Cpath%20d%3D%22M8%207C8%204.79086%209.79086%203%2012%203H15C17.20914%203%2019%204.79086%2019%207V17C19%2019.20914%2017.20914%2021%2015%2021H12C9.79086%2021%208%2019.20914%208%2017%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") !important;
+  mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M12%2015L15%2012M15%2012L12%209M15%2012H5%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-opacity%3D%220.4%22%2F%3E%3Cpath%20d%3D%22M8%207C8%204.79086%209.79086%203%2012%203H15C17.20914%203%2019%204.79086%2019%207V17C19%2019.20914%2017.20914%2021%2015%2021H12C9.79086%2021%208%2019.20914%208%2017%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") !important;
+}
+[data-beam-gen-error="QUOTA"] .beam-gen-error-btn:not(.beam-continue-btn):not([data-beam-continue-btn])::before,
+[data-beam-gen-error="ACCOUNT_QUOTA"] .beam-gen-error-btn:not(.beam-continue-btn):not([data-beam-continue-btn])::before,
+.beam-gen-error-btn[data-act="limits"]::before,
+#beam-quota-softblock .beam-gen-error-btn:not(.beam-continue-btn):not([data-beam-continue-btn])::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M3%2012C3%2016.97056%207.02944%2021%2012%2021C16.97056%2021%2021%2016.97056%2021%2012C21%207.02944%2016.97056%203%2012%203C7.02944%203%203%207.02944%203%2012ZM8%2012C8%2014.20914%209.79086%2016%2012%2016C14.20914%2016%2016%2014.20914%2016%2012C16%209.79086%2014.20914%208%2012%208C9.79086%208%208%209.79086%208%2012ZM12%203V8M16%2012H21%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") !important;
+  mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M3%2012C3%2016.97056%207.02944%2021%2012%2021C16.97056%2021%2021%2016.97056%2021%2012C21%207.02944%2016.97056%203%2012%203C7.02944%203%203%207.02944%203%2012ZM8%2012C8%2014.20914%209.79086%2016%2012%2016C14.20914%2016%2016%2014.20914%2016%2012C16%209.79086%2014.20914%208%2012%208C9.79086%208%208%209.79086%208%2012ZM12%203V8M16%2012H21%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") !important;
+}
+.beam-gen-error-btn.beam-continue-btn::before,
+button[data-beam-continue-btn="1"]::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22black%22%20d%3D%22M19.543%209.428C20.447%209.97%2021%2010.946%2021%2012C21%2013.054%2020.447%2014.03%2019.543%2014.572L9.543%2020.572C8.617%2021.129%207.462%2021.143%206.522%2020.611C5.581%2020.078%205%2019.081%205%2018V6C5%204.919%205.581%203.922%206.522%203.389C7.462%202.857%208.617%202.871%209.543%203.428Z%22%2F%3E%3C%2Fsvg%3E") !important;
+  mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22black%22%20d%3D%22M19.543%209.428C20.447%209.97%2021%2010.946%2021%2012C21%2013.054%2020.447%2014.03%2019.543%2014.572L9.543%2020.572C8.617%2021.129%207.462%2021.143%206.522%2020.611C5.581%2020.078%205%2019.081%205%2018V6C5%204.919%205.581%203.922%206.522%203.389C7.462%202.857%208.617%202.871%209.543%203.428Z%22%2F%3E%3C%2Fsvg%3E") !important;
+}
+.beam-gen-error-btn:disabled,
+.beam-gen-error-btn.is-primary:disabled,
+.beam-gen-error-btn.beam-continue-btn:disabled,
+button[data-beam-continue-btn="1"]:disabled,
+[data-beam-auto-resume-cancel]:disabled {
+  opacity: 0.75 !important;
+  pointer-events: none !important;
+}
+.beam-gen-error-btn:focus-visible,
+.beam-gen-error-btn.is-primary:focus-visible,
+.beam-gen-error-btn.beam-continue-btn:focus-visible,
+button[data-beam-continue-btn="1"]:focus-visible,
+[data-beam-auto-resume-cancel]:focus-visible {
+  outline: 2px solid var(--dsw-focus-ring-color, rgba(255, 255, 255, 0.45)) !important;
+  outline-offset: 2px !important;
+}
+/* ===== /beam-outline-error-actions ===== */
+
+/* BEAM_CLOUD_NO_TOOLMODE: no Авто / batch / minimal / extend picker.
+   The hero slot is the gear menu. display:none beats the host's inline
+   display:contents. Permission (view / edit / full access) is a different slot. */
+[data-slot="conversation.hero.agentPreset"],
+[data-beam-cloud-toolmode="1"] {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  border: 0 !important;
+}
+/* ===== beam-stadium-composer-v2 =====
+   Stadium shell + thin outlines + circular left controls + ONE model pill + circular send.
+   IMPORTANT: pill/outline styles apply ONLY to button hosts — never to nested
+   triggerIcon / triggerLabel / chevron / root wrappers (those caused ghost stacks). */
+[class*="composerSeat"] [class*="_card_"],
+[class*="composerStack"] [class*="_card_"],
+[class*="GRgSLq_card"],
+[data-composer-card] {
+  border-radius: 36px !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.04),
+    0 12px 32px rgba(0, 0, 0, 0.28) !important;
+  overflow: hidden !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [class*="composerSeat"] [class*="_card_"],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [class*="composerStack"] [class*="_card_"],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [class*="GRgSLq_card"],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-composer-card] {
+  border-color: rgba(10, 36, 34, 0.14) !important;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.85),
+    0 10px 28px rgba(10, 36, 34, 0.08) !important;
+}
+
+[class*="GRgSLq_row"],
+[data-composer-card] [class*="_row_"] {
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 4px 10px 10px !important;
+}
+[class*="GRgSLq_tools"],
+[class*="GRgSLq_modes"],
+[class*="GRgSLq_trailing"],
+[class*="GRgSLq_standardControls"],
+[class*="9r0rkG_root"] {
+  align-items: center !important;
+  gap: 8px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+/* Left circular outlined: + (button only) */
+button.GRgSLq_add,
+button[class*="GRgSLq_add"],
+[data-composer-card] button[aria-label*="Add files" i],
+[data-composer-card] button[aria-label*="Прикреп" i] {
+  box-sizing: border-box !important;
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  background: transparent !important;
+  background-image: none !important;
+  color: var(--beam-ink, #f2faf8) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 auto !important;
+  box-shadow: none !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) button.GRgSLq_add,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) button[class*="GRgSLq_add"],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-composer-card] button[aria-label*="Add files" i] {
+  border-color: rgba(10, 36, 34, 0.22) !important;
+  color: var(--beam-light-ink, #16302d) !important;
+  background: transparent !important;
+}
+button.GRgSLq_add:hover,
+button[class*="GRgSLq_add"]:hover {
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+
+/* Left circular outlined: access (BUTTON host only) */
+button[class*="86kJGG_trigger"],
+[data-composer-card] button[aria-label*="Access" i],
+[data-composer-card] button[aria-label*="Доступ" i] {
+  box-sizing: border-box !important;
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  max-width: 32px !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  background: transparent !important;
+  background-image: none !important;
+  color: var(--beam-ink, #f2faf8) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  flex: 0 0 auto !important;
+  box-shadow: none !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) button[class*="86kJGG_trigger"],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-composer-card] button[aria-label*="Access" i],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-composer-card] button[aria-label*="Доступ" i] {
+  border-color: rgba(10, 36, 34, 0.22) !important;
+  color: var(--beam-light-ink, #16302d) !important;
+}
+button[class*="86kJGG_trigger"] [class*="triggerLabel"],
+button[class*="86kJGG_trigger"] [class*="chevron"],
+[class*="86kJGG_triggerLabel"],
+[class*="86kJGG_chevron"] {
+  display: none !important;
+}
+button[class*="86kJGG_trigger"] [class*="triggerIcon"],
+[class*="86kJGG_triggerIcon"] {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 !important;
+  width: 16px !important;
+  height: 16px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+/* Model control = ONE bordered pill on the BUTTON only */
+button[class*="9r0rkG_trigger"],
+[data-composer-card] button[aria-label*="Model" i],
+[data-composer-card] button[aria-label*="модел" i],
+[data-composer-card] button[aria-label*="Модел" i] {
+  box-sizing: border-box !important;
+  min-height: 32px !important;
+  height: 32px !important;
+  padding: 0 12px !important;
+  gap: 6px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.20) !important;
+  background: transparent !important;
+  background-image: none !important;
+  color: var(--beam-ink, #f2faf8) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  max-width: min(280px, 46vw) !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) button[class*="9r0rkG_trigger"],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-composer-card] button[aria-label*="Model" i],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-composer-card] button[aria-label*="модел" i],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-composer-card] button[aria-label*="Модел" i] {
+  border-color: rgba(10, 36, 34, 0.20) !important;
+  color: var(--beam-light-ink, #16302d) !important;
+}
+
+/* Strip pill chrome from nested model wrappers/children — kills ghost stacks */
+[class*="9r0rkG_root"],
+[class*="9r0rkG_triggerIcon"],
+[class*="9r0rkG_triggerLabel"],
+[class*="9r0rkG_chevron"],
+button[class*="9r0rkG_trigger"] > *,
+[data-composer-card] button[aria-label*="Model" i] > *,
+[data-composer-card] button[aria-label*="модел" i] > *,
+[data-composer-card] button[aria-label*="Модел" i] > * {
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  background-image: none !important;
+  border-radius: 0 !important;
+}
+[class*="9r0rkG_root"] {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  width: auto !important;
+  max-width: none !important;
+}
+[class*="9r0rkG_triggerLabel"],
+button[class*="9r0rkG_trigger"] [class*="triggerLabel"] {
+  display: inline-flex !important;
+  align-items: center !important;
+  max-width: 200px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  font-size: 13px !important;
+  line-height: 18px !important;
+  font-weight: 500 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+}
+[class*="9r0rkG_triggerIcon"],
+[class*="9r0rkG_chevron"] {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  flex: 0 0 auto !important;
+}
+
+/* Mic: circular thin outline (Beam speech button) */
+#beam-speech-mic,
+button[data-beam-speech-mic="1"],
+button.beam-speech-mic {
+  box-sizing: border-box !important;
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  margin: 0 2px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  background: transparent !important;
+  color: inherit !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 auto !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-speech-mic,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) button[data-beam-speech-mic="1"] {
+  border-color: rgba(10, 36, 34, 0.22) !important;
+}
+#beam-speech-mic[aria-pressed="true"],
+button[data-beam-speech-mic="1"][aria-pressed="true"] {
+  background: rgba(0, 179, 188, 0.18) !important;
+  border-color: rgba(45, 212, 191, 0.55) !important;
+  color: #2dd4bf !important;
+}
+
+/* Send: solid circular (button only) */
+button.GRgSLq_primary,
+button[class*="GRgSLq_primary"],
+[data-composer-card] button[aria-label*="Send" i],
+[data-composer-card] button[aria-label*="Отправ" i] {
+  box-sizing: border-box !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  border: 0 !important;
+  background: var(--beam, #00B3BC) !important;
+  background-image: none !important;
+  color: #042f2e !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 auto !important;
+  box-shadow: none !important;
+}
+button.GRgSLq_primary:hover,
+button[class*="GRgSLq_primary"]:hover,
+[data-composer-card] button[aria-label*="Send" i]:hover,
+[data-composer-card] button[aria-label*="Отправ" i]:hover {
+  filter: brightness(1.06);
+}
+button.GRgSLq_primary:disabled,
+button[class*="GRgSLq_primary"]:disabled,
+[data-composer-card] button[aria-label*="Send" i]:disabled {
+  opacity: 0.45 !important;
+}
+/* ===== /beam-stadium-composer-v2 ===== */
+
+/* Desktop download invite (cloud only) */
+#beam-desktop-cta {
+  position: fixed;
+  z-index: 2147482000;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(520px, calc(100vw - 24px));
+  padding: 10px 12px 10px 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(0, 179, 188, 0.28);
+  background: rgba(6, 20, 18, 0.92);
+  color: #edf7f5;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(10px);
+  font-family: "Savona", "Segoe UI", sans-serif;
+}
+#beam-desktop-cta .bdc-copy {
+  flex: 1 1 auto;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #b7ccc8;
+}
+#beam-desktop-cta .bdc-copy strong {
+  display: block;
+  color: #edf7f5;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+#beam-desktop-cta .bdc-go {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: #042f2e;
+  background: linear-gradient(135deg, #3de0d0, #00b3bc);
+}
+#beam-desktop-cta .bdc-x {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #8aa09c;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+#beam-desktop-cta .bdc-x:hover { color: #edf7f5; }
+@media (max-width: 700px) {
+  #beam-desktop-cta {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    transform: none;
+  }
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-desktop-cta {
+  background: rgba(246, 250, 249, 0.96);
+  color: #16302d;
+  border-color: rgba(10, 36, 34, 0.12);
+  box-shadow: 0 14px 34px rgba(10, 36, 34, 0.12);
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-desktop-cta .bdc-copy { color: #5d7571; }
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-desktop-cta .bdc-copy strong { color: #16302d; }
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-desktop-cta .bdc-x { color: #6f827e; }

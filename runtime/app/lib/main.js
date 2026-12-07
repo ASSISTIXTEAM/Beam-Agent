@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { BrowserWindow, Menu, Notification, Tray, WebContentsView, app, clipboard, dialog, ipcMain, nativeImage, nativeTheme, net, powerMonitor, protocol, session, shell, systemPreferences, desktopCapturer, screen } from "electron";
 /* beam-computer-use-beta:import */
 import { createComputerUseController } from "./beam-computer-use/controller.mjs";
+import { isBeamNotifyPayload, showBeamNotification } from "./beam-os-notify.mjs";
 /* BEAM_AUMID_EARLY: Windows jump-list / taskbar name — must run before any BrowserWindow */
 try {
 	app.setName("Beam Agent");
@@ -20,6 +21,18 @@ try {
 		app.commandLine.appendSwitch("enable-features", "CanvasOopRasterization");
 	}
 } catch {}
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -191,6 +204,7 @@ function resolveDshHome(configured, env = process.env) {
 })();
 
 /* BEAM_SILENT_BRIDGE_BOOT: start local :17865 bridge with CREATE_NO_WINDOW when .exe is opened without VBS */
+/* beam-bg-local-gen: bridge is detached/unref'd so window hide does not abort local generation */
 (function beamSilentBridgeBoot() {
 	try {
 		if (process.platform !== "win32") return;
@@ -3917,7 +3931,57 @@ function isDesktopHostEvent(message) {
 		case "fatal": return typeof candidate.message === "string" && (candidate.diagnostic === void 0 || typeof candidate.diagnostic === "string");
 		case "update-tasks": return Number.isSafeInteger(candidate.requestId) && typeof candidate.active === "boolean" && (candidate.error === void 0 || typeof candidate.error === "string");
 		case "quit-inspection": return Number.isSafeInteger(candidate.requestId) && typeof candidate.activeTasks === "boolean" && typeof candidate.scheduledTasks === "boolean" && (candidate.error === void 0 || typeof candidate.error === "string");
+		case "beam-notify": return isBeamNotifyPayload(candidate);
 		default: return false;
+	}
+}
+/** OS toast for a host turn event. Focus does not suppress it. Sound is silent:false. */
+function showDesktopTurnNotification(message) {
+	const lang = currentDesktopLocale().id === "ru" ? "ru" : "en";
+	showBeamNotification(message, {
+		lang,
+		Notification,
+		isSupported: () => {
+			try {
+				return Notification.isSupported();
+			} catch {
+				return false;
+			}
+		},
+		onClick: focusBeamWindowFromNotification,
+		playSystemSound: playWindowsNotificationSound
+	});
+}
+function focusBeamWindowFromNotification() {
+	try {
+		const windows = BrowserWindow.getAllWindows().filter((win) => !win.isDestroyed());
+		const win = windows.find((item) => item.getTitle?.() === "Beam Agent") ?? windows[0];
+		if (win === void 0) return;
+		if (win.isMinimized()) win.restore();
+		win.show();
+		win.focus();
+	} catch {
+		/* toast click is best-effort */
+	}
+}
+/** Only when the toast API cannot show. A successful toast uses the Windows notification sound. */
+function playWindowsNotificationSound() {
+	if (process.platform !== "win32") return;
+	try {
+		const child = spawn("powershell.exe", [
+			"-NoProfile",
+			"-NonInteractive",
+			"-WindowStyle",
+			"Hidden",
+			"-Command",
+			"[System.Media.SystemSounds]::Asterisk.Play()"
+		], {
+			windowsHide: true,
+			stdio: "ignore"
+		});
+		child.unref();
+	} catch {
+		/* system sound is best-effort */
 	}
 }
 async function exitsWithin(exit, milliseconds) {
@@ -4051,6 +4115,7 @@ var DesktopHostProcess = class {
 			else if (message.type === "shutdown-complete") if (this.stopping) this.shutdownCompleted = true;
 			else this.fail(/* @__PURE__ */ new Error("beam desktop host acknowledged an unrequested shutdown"));
 			else if (message.type === "fatal") this.fail(new DesktopHostFatalError(message.message, message.diagnostic));
+			else if (message.type === "beam-notify") showDesktopTurnNotification(message);
 			else {
 				const request = this.controlRequests.get(message.requestId);
 				if (message.error === void 0) request?.resolve(message);
@@ -6908,7 +6973,7 @@ function platformWireLocale(locale) {
 * @throws Error when the build carries no client version, instead of reporting a guessed one.
 */
 function desktopClientVersion() {
-	return "0.1.29";
+	return "0.1.32";
 }
 /**
 * Sample the Desktop client identity for one Platform request.
@@ -8061,6 +8126,20 @@ var DesktopUpdateCoordinator = class {
 		this.updater.on("download-progress", this.onProgress);
 		this.updater.on("update-downloaded", this.onDownloaded);
 		this.updater.on("error", this.onError);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -12280,7 +12359,7 @@ function createWindow(preload, show = false, primary = false) {
 	const window = new BrowserWindow({
 		width: 1280,
 		height: 820,
-		backgroundColor: chromeFallbackFill(), /* beam-0129-boot-comfort: window matches theme before first paint */
+		backgroundColor: "#020807", /* beam-white-boot: empty window is the dark splash fill, not a white page */
 		minWidth: 520,
 		minHeight: 600,
 		show,
@@ -13510,12 +13589,24 @@ async function beamMediaRangeResponse(request, url) {
 		/* beam-remount-loop-0122 */
 		/* beam-remount-loop-0122 */
 		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
+		/* beam-remount-loop-0122 */
 		const window = createWindow(appPreload, false, true);
 		mainWindow = window;
 		browserGuests.bind(window, (guest, name) => shortcuts.attachGuest(window, guest, name));
 		shortcuts.attach(window);
 		window.on("focus", automaticCheck);
 		window.on("close", (event) => {
+			/* beam-bg-local-gen: hide to tray — do not quit host/bridge; local model turns keep generating */
 			if (quitting || shellInstallerOwnsQuit || sessionEnding) return;
 			event.preventDefault();
 			if (updateDialog.isOpen) {
@@ -13750,6 +13841,7 @@ async function beamMediaRangeResponse(request, url) {
 			});
 		}
 
+
 		/* beam-black-never-forever-v2: plugin batch 404 → Host restart (reload alone cannot resync revs) */
 		if (!window.__beamPlugin404Hook) {
 			window.__beamPlugin404Hook = true;
@@ -13767,6 +13859,44 @@ async function beamMediaRangeResponse(request, url) {
 				console.warn("desktop blank-recover: plugin-404 hook failed", e);
 			}
 		}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

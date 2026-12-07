@@ -1,6 +1,37 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
   <head>
+<script id="beam-splash-viewport">
+(() => {
+  if (window.__beamSplashViewport) return;
+  window.__beamSplashViewport = true;
+  const SEL = "#beam-early-splash,[data-dsh-boot],[data-beam-boot],[class*='_boot_']";
+  const pin = () => {
+    if (window.__beamSplashReleased) return;
+    let nodes;
+    try { nodes = document.querySelectorAll(SEL); } catch { return; }
+    for (const el of nodes) {
+      if (!el || el.hidden) continue;
+      el.style.setProperty("position", "fixed", "important");
+      el.style.setProperty("left", "0", "important");
+      el.style.setProperty("top", "0", "important");
+      el.style.setProperty("right", "0", "important");
+      el.style.setProperty("bottom", "0", "important");
+      el.style.setProperty("width", "100vw", "important");
+      el.style.setProperty("height", "100vh", "important");
+      el.style.setProperty("transform", "none", "important");
+      el.style.setProperty("display", "grid", "important");
+      el.style.setProperty("place-items", "center", "important");
+    }
+  };
+  window.__beamPinSplash = pin;
+  window.addEventListener("resize", pin);
+  try { window.visualViewport && window.visualViewport.addEventListener("resize", pin); } catch {}
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", pin);
+  else pin();
+  setTimeout(pin, 0);
+})();
+</script>
 <script id="beam-collapse-rightbar-boot">
 (() => {
   if (window.__beamCollapseRightbarBoot) return;
@@ -227,6 +258,7 @@
 <link rel="stylesheet" href="./assets/beam-override.css?v=bake-coolicons-v1">
 <script src="./assets/beam-iron-auth.js"></script>
 <script src="./assets/beam-sidebar-foot.js"></script>
+<script src="./assets/beam-backup.js"></script>
 <script>
 (() => {
   const BRIDGE = "http://127.0.0.1:17865"; /* ${MARK}: hide bridge url — internal fetch only, never render */
@@ -467,7 +499,7 @@
     if (authHydrated) return Promise.resolve(lastData);
     if (authHydratePromise) return authHydratePromise;
     authHydratePromise = (async () => {
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; i < 3; i++) { /* beam-loader-0131 */
         try {
           await refresh({ force: true, _hydrate: true });
         } catch {}
@@ -637,41 +669,54 @@
     });
   };
 
+  const beamAccountInitials = (user, signed) => {
+    if (!signed || !user) return "";
+    const name = String(user.display_name || user.name || "").trim();
+    if (!name || name.includes("@")) return "";
+    if (/^(guest|assistix|assistix user|user|ax|a)$/i.test(name)) return "";
+    const parts = name.split(/\s+/).filter(Boolean);
+    if (!parts.length) return "";
+    const raw = parts.length >= 2 ? ((parts[0][0] || "") + (parts[parts.length - 1][0] || "")) : parts[0].slice(0, 2);
+    const letters = raw.toUpperCase().replace(/[^0-9A-Z\u0410-\u042F\u0401]/g, "");
+    if (!letters) return "";
+    if (letters === "AX" && parts.length < 2 && parts[0].length <= 2) return "";
+    return letters.slice(0, 2);
+  };
+
   const startBrowserLogin = async () => {
+    window.__beamLoginHoldUntil = Date.now() + 20000;
+    passwordErr = "";
+    try { ensureAuthGate(lastData || { signedIn: false }, { force: true, forceLogin: true }); } catch {}
+    if (typeof window.__beamStartAssistixLogin === "function") {
+      return window.__beamStartAssistixLogin();
+    }
     if (passwordBusy) return;
     passwordBusy = true;
-    passwordErr = "";
-    ensureAuthGate(lastData || { signedIn: false }, { force: true });
     try {
       const r = await bridgeFetch(BRIDGE + "/assistix/login", {
         method: "POST",
-        headers: { Accept: "application/json" },
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: "{}",
       });
       const j = await r.json().catch(() => ({}));
-      const url = j.authUrl || j.loginUrl;
+      const url = j.authUrl || j.loginUrl || "";
+      try { window.__beamLastAuthUrl = url; } catch {}
       if (!r.ok || !url) {
         passwordErr = authError(j.error || ("http_" + r.status));
+        try { ensureAuthGate(lastData || { signedIn: false }, { force: true, forceLogin: true }); } catch {}
         return;
       }
-      // Electron setWindowOpenHandler → system browser
-      const w = window.open(url, "_blank", "noopener,noreferrer");
-      if (!w) {
-        const a = document.createElement("a");
-        a.href = url;
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
+      if (!j.opened) {
+        try { window.open(url, "_blank", "noopener,noreferrer"); } catch {}
       }
       if (authPollTimer) clearInterval(authPollTimer);
       authPollTimer = setInterval(() => refresh({ force: true }), 1200);
       setTimeout(() => { if (authPollTimer) { clearInterval(authPollTimer); authPollTimer = null; } }, 180000);
     } catch (e) {
       passwordErr = authError((e && e.message) || e || "network_error");
+      try { ensureAuthGate(lastData || { signedIn: false }, { force: true, forceLogin: true }); } catch {}
     } finally {
       passwordBusy = false;
-      ensureAuthGate(lastData || { signedIn: false }, { force: true });
     }
   };
 
@@ -749,7 +794,7 @@
     // Mandatory ASSISTIX ID: never leave the app usable while unsigned.
     // During hydrate we still show the OAuth gate (no silent guest UI).
     const signed = !!data?.signedIn && !!data?.user;
-    const offlineLocal = !opts.forceLogin && !!(typeof navigator !== "undefined" && navigator.onLine === false);
+    const offlineLocal = !opts.forceLogin && ((typeof navigator !== "undefined" && navigator.onLine === false) || !!data?.bridgeDown || !!window.__beamBridgeDown);
     // Soft reconnect: if we believe we're signed in, never slam the login wall for bridgeDown
     if (signed && data?.bridgeDown) {
       if (gate) { gate.hidden = true; gate.dataset.mode = "signed"; }
@@ -826,7 +871,6 @@
 
   /* Gauge fill = remaining tokens. Full = headroom; empty = exhausted; unlimited = 100% + ∞. */
   const beamGaugePct = (used, limit, unlimited) => {
-    if (limit === null && !unlimited) return { exact: 0, ring: 0, label: "—", remaining: null };
     if (unlimited || limit == null) return { exact: 100, ring: 100, label: "∞", remaining: null };
     const u = Math.max(0, Number(used) || 0);
     const lim = Math.max(1, Number(limit) || 1);
@@ -996,30 +1040,6 @@
     });
   }
 
-  /* beam-assistix-login-event */
-  /* BEAM_GLOBAL_AUTH_UX_0131 */
-  if (!window.__beamAssistixLoginBound) {
-    window.__beamAssistixLoginBound = true;
-    const runAssistixLogin = () => {
-      try {
-        const closeBtn = document.querySelector('[data-shortcut-modal="settings"] button[class*="close"], [data-shortcut-modal="settings"] [class*="Close"]');
-        closeBtn?.click();
-      } catch {}
-      passwordErr = "";
-      stickySigned = null;
-      signOutLockUntil = Date.now() + 8000;
-      lastData = { signedIn: false, user: null, pendingUser: null, authWaiting: false, lastAuthError: null, quotas: null, models: (lastData && lastData.models) || [] };
-      try { window.__beamAssistixStatus = Object.assign({}, lastData, { __beamAuthHydrated: true }); } catch {}
-      try { window.__beamAuthHydrated = true; } catch {}
-      try { window.dispatchEvent(new CustomEvent("beam:assistix-updated")); } catch {}
-      try { ensureAuthGate(lastData, { force: true, forceLogin: true }); } catch {}
-      try { startBrowserLogin(); } catch {}
-    };
-    window.addEventListener("beam:assistix-login", runAssistixLogin);
-    window.addEventListener("beam:open-auth", runAssistixLogin);
-    window.addEventListener("beam:sign-in-again", runAssistixLogin);
-  }
-
   const setFootExpanded = (which, open) => {
     const side = document.getElementById("beam-side-limits");
     if (!side) return;
@@ -1065,28 +1085,14 @@
         ev.preventDefault();
         closeProfileModal();
         (async () => {
-          stickySigned = null;
-          signOutLockUntil = Date.now() + 8000;
-          lastData = { signedIn: false, user: null, pendingUser: null, authWaiting: false, lastAuthError: null, quotas: null, models: [] };
-          try { window.__beamAssistixStatus = Object.assign({}, lastData, { __beamAuthHydrated: true }); } catch {}
-          try {
-            localStorage.removeItem("beam-iron-signed");
-            sessionStorage.removeItem("beam-iron-signed");
-            localStorage.removeItem("beam-iron-user");
-          } catch {}
-          try { window.dispatchEvent(new CustomEvent("beam:assistix-logout")); } catch {}
-          try { await fetch(BRIDGE + "/assistix/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }); } catch {}
+          try { await fetch(BRIDGE + "/assistix/logout", { method: "POST" }); } catch {}
           refresh({ force: true });
         })();
       }
       if (act === "login") {
         closeProfileModal();
         passwordErr = "";
-        stickySigned = null;
-        lastData = { signedIn: false, user: null, pendingUser: null, authWaiting: false, lastAuthError: null, quotas: null, models: (lastData && lastData.models) || [] };
-        try { window.__beamAssistixStatus = lastData; } catch {}
-        try { ensureAuthGate(lastData, { force: true }); } catch {}
-        try { startBrowserLogin(); } catch {}
+        ensureAuthGate(lastData || { signedIn: false }, { force: false });
       }
       if (act === "settings") {
         closeProfileModal();
@@ -1314,9 +1320,9 @@
     el.querySelector('[data-act="profile"]')?.addEventListener("click", () => {
       if (!signed) {
         passwordErr = "";
-        stickySigned = null;
-        try { startBrowserLogin(); } catch {}
-        try { ensureAuthGate(lastData || { signedIn: false }, { force: true, forceLogin: true }); } catch {}
+        ensureAuthGate(lastData || { signedIn: false }, { force: false });
+        const g = gateEl();
+        try { g?.querySelector('[name="email"]')?.focus(); } catch {}
         return;
       }
       openProfileModal();
@@ -1549,7 +1555,12 @@ const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     let next = null;
     for (let attempt = 0; attempt < 4; attempt++) {
       try {
-        const r = await fetch(BRIDGE + "/assistix/status", { cache: "no-store" });
+        const ac = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const kill = ac ? setTimeout(() => ac.abort(), 1200) : null;
+        let r;
+        try {
+          r = await fetch(BRIDGE + "/assistix/status", { cache: "no-store", signal: ac ? ac.signal : undefined });
+        } finally { if (kill) clearTimeout(kill); }
         if (!r.ok) throw new Error("http_" + r.status);
         next = await r.json();
         ok = true;
@@ -1831,7 +1842,15 @@ const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     // must never flash the sign-in screen; the splash covers until auth is known.
     try { const g0 = gateEl(); if (g0) { g0.hidden = true; g0.setAttribute("hidden", ""); } } catch {}
     awaitAuthHydrated().then(() => {
-      ensureAuthGate(lastData || { signedIn: false, user: null }, { force: true });
+      // beam-auth-no-flicker-0132: never invent guest logout from null lastData
+      // (soft-fail hydrate). Live session must not flash Assistix login.
+      if (lastData) ensureAuthGate(lastData, { force: true });
+      else {
+        try {
+          const g0 = gateEl();
+          if (g0) { g0.hidden = true; g0.setAttribute("hidden", ""); g0.dataset.mode = "hold"; }
+        } catch {}
+      }
       run();
     });
     setInterval(() => {
@@ -1861,8 +1880,11 @@ const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
       return false;
     })) return;
     schedule();
-    if (authHydrated && !isSignedPayload(lastData)) { /* beam-0129-boot-comfort: no gate pre-hydrate */
-      ensureAuthGate(lastData || { signedIn: false, user: null }, { force: true });
+    if (authHydrated && !isSignedPayload(lastData)) { /* beam-loader-0131: never force-rebuild on every mutation */
+      const g = gateEl();
+      if (!g || g.hidden || (g.dataset.mode !== "oauth" && g.dataset.mode !== "waiting" && g.dataset.mode !== "confirm")) {
+        ensureAuthGate(lastData || { signedIn: false, user: null }, { force: false });
+      }
     }
   }).observe(document.documentElement, { childList: true, subtree: true });
     setInterval(() => { /* beam-ui-perf-0120 */
@@ -1879,150 +1901,6 @@ const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
 })();
 </script>
 
-<!-- beam-early-splash -->
-<style id="beam-early-splash-css">
-#beam-early-splash{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:radial-gradient(640px 380px at 50% 42%,rgba(0,179,188,.16),transparent 62%),#020807;font-family:Savona,Segoe UI,system-ui,sans-serif;pointer-events:none}
-#beam-early-splash[hidden]{display:none!important}
-#beam-early-splash .bes-card{display:flex;flex-direction:column;align-items:center;gap:22px}
-#beam-early-splash .bes-mark{width:112px;height:116px;background:url("./assets/beam-mark.svg") center/contain no-repeat;filter:drop-shadow(0 0 28px rgba(0,179,188,.42));animation:beam-boot-breathe 2.4s ease-in-out infinite}
-#beam-early-splash .bes-title{margin:0;color:#f2faf8;font-size:20px;font-weight:600;letter-spacing:.04em}
-#beam-early-splash .bes-spin{width:18px;height:18px;border:1.5px solid rgba(0,179,188,.16);border-top-color:#00B3BC;border-right-color:rgba(45,212,191,.85);border-radius:50%;animation:beam-boot-spin .9s linear infinite}
-@keyframes beam-boot-spin{to{transform:rotate(360deg)}}
-@keyframes beam-boot-breathe{0%,100%{transform:scale(1);filter:drop-shadow(0 0 22px rgba(0,179,188,.34))}50%{transform:scale(1.035);filter:drop-shadow(0 0 36px rgba(45,212,191,.5))}}
-@media (prefers-reduced-motion:reduce){#beam-early-splash .bes-mark,#beam-early-splash .bes-spin{animation:none}}
-html[data-beam-boot-theme="light"] #beam-early-splash{background:radial-gradient(640px 380px at 50% 42%,rgba(0,179,188,.13),transparent 62%),#eef5f4}
-html[data-beam-boot-theme="light"] #beam-early-splash .bes-title{color:#0a2422}
-html[data-beam-boot-theme="light"] #beam-early-splash .bes-spin{border-color:rgba(10,36,34,.14);border-top-color:#00B3BC;border-right-color:rgba(0,150,158,.8)}
-</style>
-<div id="beam-early-splash" data-beam-boot aria-busy="true" aria-label="Beam Agent">
-  <div class="bes-card">
-    <div class="bes-mark" aria-hidden="true"></div>
-    <div class="bes-title">Beam Agent</div>
-    <div class="bes-spin" aria-hidden="true"></div>
-  </div>
-</div>
-<script id="beam-splash-watchdog">
-(() => {
-  if (window.__beamSplashWatchdogV2) return;
-  window.__beamSplashWatchdogV2 = true;
-  window.__beamSplashWatchdog = true;
-  window.__beamBootStartedAt = window.__beamBootStartedAt || Date.now();
-  const CAP_MS = 12000; /* beam-0125-splash-escape-watchdog */
-  const early = () => document.getElementById("beam-early-splash");
-  const ensureEarlySplash = () => {
-    let el = early();
-    if (el) {
-      el.hidden = false;
-      el.removeAttribute("hidden");
-      if (!el.hasAttribute("data-beam-boot")) el.setAttribute("data-beam-boot", "");
-      el.setAttribute("aria-busy", "true");
-      return el;
-    }
-    el = document.createElement("div");
-    el.id = "beam-early-splash";
-    el.setAttribute("data-beam-boot", "");
-    el.setAttribute("aria-busy", "true");
-    el.setAttribute("aria-label", "Beam Agent");
-    el.innerHTML = '<div class="bes-card"><div class="bes-mark" aria-hidden="true"></div><div class="bes-title">Beam Agent</div><div class="bes-spin" aria-hidden="true"></div></div>';
-    (document.body || document.documentElement).appendChild(el);
-    return el;
-  };
-  const hideEarlySoft = () => {
-    const el = early();
-    if (!el) return;
-    el.hidden = true;
-    el.setAttribute("hidden", "");
-  };
-  const stripBootShells = () => {
-    hideEarlySoft();
-    for (const el of document.querySelectorAll("#beam-early-splash, body > [data-beam-boot], body > [data-dsh-boot]")) {
-      try {
-        if (el.parentElement === document.getElementById("root")) continue;
-        el.hidden = true;
-        el.setAttribute("hidden", "");
-        el.removeAttribute("aria-busy");
-      } catch {}
-    }
-  };
-  const hasAppUi = () => {
-    const root = document.getElementById("root");
-    if (!root) return false;
-    if (root.querySelector('[class*="sidebar" i], [class*="Sidebar"], aside, [data-sidebar], [class*="logoRow"], [class*="composerSeat"], [data-composer-seat], [contenteditable="true"], [role="textbox"], #beam-side-limits')) return true;
-    if (root.querySelector('textarea, [class*="GRgSLq_card"]')) return true;
-    if (window.__beamAuthHydrated === false) return false; /* beam-0129-boot-comfort: splash only until auth is known */
-    const gate = document.getElementById("beam-auth-gate");
-    if (gate && !gate.hidden) {
-      try {
-        const cs = getComputedStyle(gate);
-        const r = gate.getBoundingClientRect();
-        if (cs.display !== "none" && cs.visibility !== "hidden" && r.height >= 120 && r.width >= 200) {
-          if (gate.querySelector("button, input, a, [data-act]")) return true;
-        }
-      } catch {}
-    }
-    return false;
-  };
-  const tick = () => {
-    try {
-      if (hasAppUi()) {
-        stripBootShells();
-        return;
-      }
-      const fw = document.querySelector("#root > [data-dsh-boot]:not([hidden]), #root > [data-beam-boot]:not([hidden]), #root > [class*='_boot_u7vgf']:not([hidden])");
-      if (fw) hideEarlySoft();
-      else ensureEarlySplash();
-      const age = Date.now() - Number(window.__beamBootStartedAt || Date.now());
-      if ((age >= CAP_MS || window.__beamSplashLocked || window.__beam0125SplashEscape && age >= 10000) && !window.__beamBootCapFired) {
-        window.__beamBootCapFired = true;
-        window.__beamSplashLocked = true;
-        console.warn("beam-splash: boot cap RELEASE", age, "beam-0125-splash-escape-watchdog");
-        try {
-          const desk = globalThis.dshDesktopBoot || globalThis.beamDesktopBoot;
-          if (desk && typeof desk.ready === "function") desk.ready().catch(() => {});
-        } catch {}
-        stripBootShells();
-        return;
-      }
-      if (window.__beamSplashLocked || window.__beamColdStartMs) {
-        stripBootShells();
-        return;
-      }
-    } catch {}
-  };
-  const arm = () => { /* beam-ui-perf-0120 */
-    ensureEarlySplash();
-    let done = false;
-    let mo = null;
-    let iv = null;
-    let raf = 0;
-    const stop = () => {
-      if (done) return;
-      done = true;
-      try { if (iv) clearInterval(iv); } catch {}
-      try { if (mo) mo.disconnect(); } catch {}
-      try { if (raf) cancelAnimationFrame(raf); } catch {}
-      iv = null; mo = null; raf = 0;
-    };
-    const softTick = () => {
-      tick();
-      if (hasAppUi()) stop();
-    };
-    const kick = () => {
-      if (done || raf) return;
-      raf = requestAnimationFrame(() => { raf = 0; softTick(); });
-    };
-    softTick();
-    iv = setInterval(softTick, 2000);
-    try {
-      mo = new MutationObserver(kick);
-      mo.observe(document.documentElement, { childList: true, subtree: true });
-    } catch {}
-    setTimeout(stop, 60000);
-  };
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", arm);
-  else arm();
-})();
-</script>
 <script id="beam-0124-boot-settle">
 (() => {
   /* beam-0125-splash-escape: hard splash escape — never infinite hold */
@@ -2156,6 +2034,140 @@ html[data-beam-boot-theme="light"] #beam-early-splash .bes-spin{border-color:rgb
 </script>
 
 
+
+    <!-- beam-early-splash -->
+<style id="beam-early-splash-css">
+#beam-early-splash{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:radial-gradient(640px 380px at 50% 42%,rgba(0,179,188,.16),transparent 62%),#020807;font-family:Savona,Segoe UI,system-ui,sans-serif;pointer-events:none}
+#beam-early-splash[hidden]{display:none!important}
+html[data-beam-boot-theme="light"] #beam-early-splash{background:radial-gradient(640px 380px at 50% 42%,rgba(0,179,188,.13),transparent 62%),#eef5f4}
+html[data-beam-boot-theme="light"] #beam-early-splash .bes-title{color:#0a2422}
+html[data-beam-boot-theme="light"] #beam-early-splash .bes-spin{border-color:rgba(10,36,34,.14);border-top-color:#00B3BC;border-right-color:rgba(0,150,158,.8)}
+#beam-early-splash .bes-card{display:flex;flex-direction:column;align-items:center;gap:22px}
+#beam-early-splash .bes-mark{width:112px;height:116px;background:url("./assets/beam-mark.svg") center/contain no-repeat;filter:drop-shadow(0 0 28px rgba(0,179,188,.42));animation:beam-boot-breathe 2.4s ease-in-out infinite}
+#beam-early-splash .bes-title{margin:0;color:#f2faf8;font-size:20px;font-weight:600;letter-spacing:.04em}
+#beam-early-splash .bes-spin{width:18px;height:18px;border:1.5px solid rgba(0,179,188,.16);border-top-color:#00B3BC;border-right-color:rgba(45,212,191,.85);border-radius:50%;animation:beam-boot-spin .9s linear infinite}
+@keyframes beam-boot-spin{to{transform:rotate(360deg)}}
+@keyframes beam-boot-breathe{0%,100%{transform:scale(1);filter:drop-shadow(0 0 22px rgba(0,179,188,.34))}50%{transform:scale(1.035);filter:drop-shadow(0 0 36px rgba(45,212,191,.5))}}
+@media (prefers-reduced-motion:reduce){#beam-early-splash .bes-mark,#beam-early-splash .bes-spin{animation:none}}
+</style>
+<div id="beam-early-splash" data-beam-boot aria-busy="true" aria-label="Beam Agent">
+  <div class="bes-card">
+    <div class="bes-mark" aria-hidden="true"></div>
+    <div class="bes-title">Beam Agent</div>
+    <div class="bes-spin" aria-hidden="true"></div>
+  </div>
+</div>
+<script id="beam-splash-watchdog">
+(() => {
+  if (window.__beamSplashWatchdogV2) return;
+  window.__beamSplashWatchdogV2 = true;
+  window.__beamSplashWatchdog = true;
+  window.__beamBootStartedAt = window.__beamBootStartedAt || Date.now();
+  const CAP_MS = 12000; /* beam-0125-splash-escape-watchdog */
+  const early = () => document.getElementById("beam-early-splash");
+  const ensureEarlySplash = () => {
+    let el = early();
+    if (el) {
+      el.hidden = false;
+      el.removeAttribute("hidden");
+      if (!el.hasAttribute("data-beam-boot")) el.setAttribute("data-beam-boot", "");
+      el.setAttribute("aria-busy", "true");
+      return el;
+    }
+    el = document.createElement("div");
+    el.id = "beam-early-splash";
+    el.setAttribute("data-beam-boot", "");
+    el.setAttribute("aria-busy", "true");
+    el.setAttribute("aria-label", "Beam Agent");
+    el.innerHTML = '<div class="bes-card"><div class="bes-mark" aria-hidden="true"></div><div class="bes-title">Beam Agent</div><div class="bes-spin" aria-hidden="true"></div></div>';
+    (document.body || document.documentElement).appendChild(el);
+    return el;
+  };
+  const hideEarlySoft = () => {
+    const el = early();
+    if (!el) return;
+    el.hidden = true;
+    el.setAttribute("hidden", "");
+    // NEVER remove — empty root is worse than a hidden splash backup
+  };
+  const stripBootShells = () => {
+    hideEarlySoft();
+    for (const el of document.querySelectorAll("[data-dsh-boot], [data-beam-boot], [class*='_boot_u7vgf']")) {
+      try {
+        if (el.id === "beam-early-splash") continue;
+        el.hidden = true;
+        el.setAttribute("hidden", "");
+        el.removeAttribute("data-dsh-boot");
+        el.removeAttribute("data-beam-boot");
+        el.removeAttribute("aria-busy");
+        if (el.parentElement === document.getElementById("root")) {
+          try { el.remove(); } catch {}
+        }
+      } catch {}
+    }
+    const earlyEl = early();
+    if (earlyEl) {
+      earlyEl.hidden = true;
+      earlyEl.setAttribute("hidden", "");
+      earlyEl.removeAttribute("data-beam-boot");
+      earlyEl.removeAttribute("aria-busy");
+    }
+  };
+  const hasAppUi = () => {
+    const root = document.getElementById("root");
+    if (!root) return false;
+    // Real shell only — do NOT treat arbitrary non-boot children as ready
+    if (root.querySelector('[class*="sidebar" i], [class*="Sidebar"], aside, [data-sidebar], [class*="logoRow"], textarea, [contenteditable="true"], [role="textbox"], #beam-side-limits')) return true;
+    if (window.__beamAuthHydrated === false) return false; /* beam-0129-boot-comfort: splash only until auth is known */
+    const gate = document.getElementById("beam-auth-gate");
+    if (gate && !gate.hidden) {
+      try {
+        const cs = getComputedStyle(gate);
+        const r = gate.getBoundingClientRect();
+        if (cs.display !== "none" && cs.visibility !== "hidden" && r.height >= 120 && r.width >= 200) {
+          if (gate.querySelector("button, input, a, [data-act]")) return true;
+        }
+      } catch {}
+    }
+    return false;
+  };
+  const tick = () => {
+    try {
+      if (hasAppUi()) {
+        stripBootShells();
+        return;
+      }
+      const fw = document.querySelector("#root > [data-dsh-boot]:not([hidden]), #root > [data-beam-boot]:not([hidden])");
+      if (fw) {
+        hideEarlySoft();
+      } else {
+        ensureEarlySplash();
+      }
+      const age = Date.now() - Number(window.__beamBootStartedAt || Date.now());
+      // Cap only nudges host — NEVER blank the root before real UI
+      if (age >= CAP_MS && !window.__beamBootCapFired) {
+        window.__beamBootCapFired = true;
+        console.warn("beam-splash: boot cap nudge", age);
+        try {
+          const desk = globalThis.dshDesktopBoot || globalThis.beamDesktopBoot;
+          if (desk && typeof desk.ready === "function") desk.ready().catch(() => {});
+        } catch {}
+        ensureEarlySplash();
+      }
+    } catch {}
+  };
+  const arm = () => {
+    ensureEarlySplash();
+    tick();
+    setInterval(tick, 400);
+    try {
+      new MutationObserver(tick).observe(document.documentElement, { childList: true, subtree: true });
+    } catch {}
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", arm);
+  else arm();
+})();
+</script>
 
     <div id="root"></div>
   
@@ -2745,7 +2757,7 @@ html[data-beam-boot-theme="light"] #beam-early-splash .bes-spin{border-color:rgb
     publish("beam:net-recovered");
     try {
       if (typeof window.__beamRefreshAssistix === "function") {
-        await window.__beamRefreshAssistix({ force: true });
+        await window.__beamRefreshAssistix({ force: true, allowSignOut: true });
       }
     } catch {}
     tryHostReconnect();

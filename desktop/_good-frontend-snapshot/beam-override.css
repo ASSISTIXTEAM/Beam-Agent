@@ -1127,6 +1127,27 @@ button[data-variant="primary"], [class*="_primary_"] {
   display: none !important;
 }
 
+/* beam-0129-boot-comfort: light-theme splash (html[data-beam-boot-theme] set pre-paint) */
+html[data-beam-boot-theme="light"] [data-dsh-boot],
+html[data-beam-boot-theme="light"] [data-beam-boot],
+html[data-beam-boot-theme="light"] [class*="_boot_u7vgf"],
+html[data-beam-boot-theme="light"] #beam-early-splash {
+  --dsh-boot-label-primary: #0a2422 !important;
+  --dsh-boot-label-secondary: #4a6562 !important;
+  --dsh-boot-bg: #eef5f4 !important;
+  --dsw-alias-bg-base: #eef5f4 !important;
+  --dsw-alias-label-primary: #0a2422 !important;
+  background:
+    radial-gradient(640px 380px at 50% 42%, rgba(0, 179, 188, 0.13), transparent 62%),
+    #eef5f4 !important;
+  color: #0a2422 !important;
+}
+html[data-beam-boot-theme="light"] [data-dsh-boot] [class*="_wordmark_"],
+html[data-beam-boot-theme="light"] [class*="_boot_u7vgf"] [class*="_wordmark_"],
+html[data-beam-boot-theme="light"] #beam-early-splash .bes-title {
+  color: #0a2422 !important;
+}
+
 
 /* ===== BEAM RU chrome / logo / preview ===== */
 /* Hide Preview / local-build version pills everywhere in chrome */
@@ -2754,6 +2775,31 @@ body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-side-limits .bsl-u
 #beam-limits-panel .blp-card.is-exhausted {
   outline: 1px solid rgba(224, 122, 112, 0.35);
 }
+/* beam-light-plaques-0128: light-theme limits surfaces (dark stays as-is) */
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-limits-panel .blp-card {
+  background: var(--beam-light-surface) !important;
+  border-color: rgba(0, 179, 188, 0.28) !important;
+  color: var(--beam-light-ink) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-limits-panel .blp-desc {
+  color: var(--beam-light-muted) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-limits-panel .blp-tag {
+  color: var(--beam-deep) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-limits-panel .blp-bar {
+  background: rgba(10, 36, 34, 0.08) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-settings-limits-reset {
+  background: var(--beam-light-surface) !important;
+  border-color: var(--beam-light-line) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-settings-limits-reset-count {
+  color: var(--beam-light-ink) !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-settings-limits-reset-when {
+  color: var(--beam-light-muted) !important;
+}
 
 /* ===== BEAM quotas size bump + integer % ===== */
 /* beam-quotas-size-bump */
@@ -3178,17 +3224,111 @@ body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-settings-kv-value 
   -webkit-mask: url("./beam-icons/bold/circle-info.png") center / contain no-repeat !important;
   mask: url("./beam-icons/bold/circle-info.png") center / contain no-repeat !important;
 }
+/* ===== BEAM backup nav coolicon (box-export) ===== */
+[role="dialog"] [class*="navList"] button:nth-child(5) svg,
+[class*="navList"] button[data-beam-icon="backup"] svg,
+[class*="navList"] button[data-beam-icon="box-export"] svg {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  min-height: 16px !important;
+  color: inherit !important;
+  background-color: currentColor !important;
+  opacity: 1 !important;
+  overflow: hidden !important;
+  -webkit-mask: url("./beam-icons/bold/box-export.png") center / contain no-repeat !important;
+  mask: url("./beam-icons/bold/box-export.png") center / contain no-repeat !important;
+}
 [role="dialog"] [class*="navList"] button:nth-child(1) svg *,
 [role="dialog"] [class*="navList"] button:nth-child(2) svg *,
 [role="dialog"] [class*="navList"] button:nth-child(3) svg *,
 [role="dialog"] [class*="navList"] button:nth-child(4) svg *,
+[role="dialog"] [class*="navList"] button:nth-child(5) svg *,
 [class*="navList"] button[data-beam-icon="general"] svg *,
 [class*="navList"] button[data-beam-icon="settings"] svg *,
 [class*="navList"] button[data-beam-icon="user"] svg *,
 [class*="navList"] button[data-beam-icon="profile"] svg *,
 [class*="navList"] button[data-beam-icon="limits"]:not(.bsl-rings) svg *,
 [class*="navList"] button[data-beam-icon="about"] svg *,
-[class*="navList"] button[data-beam-icon="info"] svg * {
+[class*="navList"] button[data-beam-icon="info"] svg *,
+[class*="navList"] button[data-beam-icon="backup"] svg *,
+[class*="navList"] button[data-beam-icon="box-export"] svg * {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  fill: transparent !important;
+  stroke: transparent !important;
+}
+
+/* Keep quota rings exempt */
+#beam-side-limits .bsl-rings svg,
+#beam-side-limits .bsl-rings .bsl-chart svg,
+#beam-limits-modal .blm-ring-wrap svg {
+  -webkit-mask: none !important;
+  mask: none !important;
+  background: none !important;
+  background-color: transparent !important;
+}
+#beam-side-limits .bsl-rings svg *,
+#beam-side-limits .bsl-rings .bsl-chart svg *,
+#beam-limits-modal .blm-ring-wrap svg * {
+  opacity: 1 !important;
+  visibility: visible !important;
+  fill: revert-layer !important;
+  stroke: revert-layer !important;
+}
+
+/* Update availability badges (gear + About nav) */
+.beam-update-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #00b3bc;
+  box-shadow: 0 0 0 2px rgba(8, 20, 19, 0.9);
+  pointer-events: none;
+  z-index: 2;
+}
+.beam-update-badge.is-critical {
+  background: #e85b5b;
+  box-shadow: 0 0 0 2px rgba(8, 20, 19, 0.9), 0 0 10px rgba(232, 91, 91, 0.55);
+}
+#beam-side-limits .bsl-gear,
+[class*="navList"] button[data-beam-icon="about"],
+[role="dialog"] [class*="navList"] button:nth-child(4) {
+  position: relative;
+}
+
+/* ===== BEAM backup nav coolicon (box-export) ===== */
+[role="dialog"] [class*="navList"] button:nth-child(5) svg,
+[class*="navList"] button[data-beam-icon="backup"] svg,
+[class*="navList"] button[data-beam-icon="box-export"] svg {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  min-height: 16px !important;
+  color: inherit !important;
+  background-color: currentColor !important;
+  opacity: 1 !important;
+  overflow: hidden !important;
+  -webkit-mask: url("./beam-icons/bold/box-export.png") center / contain no-repeat !important;
+  mask: url("./beam-icons/bold/box-export.png") center / contain no-repeat !important;
+}
+[role="dialog"] [class*="navList"] button:nth-child(1) svg *,
+[role="dialog"] [class*="navList"] button:nth-child(2) svg *,
+[role="dialog"] [class*="navList"] button:nth-child(3) svg *,
+[role="dialog"] [class*="navList"] button:nth-child(4) svg *,
+[role="dialog"] [class*="navList"] button:nth-child(5) svg *,
+[class*="navList"] button[data-beam-icon="general"] svg *,
+[class*="navList"] button[data-beam-icon="settings"] svg *,
+[class*="navList"] button[data-beam-icon="user"] svg *,
+[class*="navList"] button[data-beam-icon="profile"] svg *,
+[class*="navList"] button[data-beam-icon="limits"]:not(.bsl-rings) svg *,
+[class*="navList"] button[data-beam-icon="about"] svg *,
+[class*="navList"] button[data-beam-icon="info"] svg *,
+[class*="navList"] button[data-beam-icon="backup"] svg *,
+[class*="navList"] button[data-beam-icon="box-export"] svg * {
   opacity: 0 !important;
   visibility: hidden !important;
   fill: transparent !important;
@@ -4349,27 +4489,33 @@ button[aria-label="Stop" i].beam-composer-stop,
 }
 /* 0.1.26: floating "Stop" plaque above the button removed by request.
    The button itself (aria-label + native title tooltip) stays. */
-/* 0.1.26: single Continue button in native Beam style (brand gradient CTA,
-   same radius/typography as the app's primary controls). */
-.beam-gen-error-btn {
-  box-sizing: border-box !important;
-  border: .5px solid rgba(0, 179, 188, 0.35) !important;
-  border-radius: 10px !important;
-  min-height: 32px !important;
-  padding: 0 14px !important;
-  background: rgba(255, 255, 255, 0.04) !important;
-  color: #eaf5f3 !important;
-  font: 600 13px/1 "Segoe UI", system-ui, sans-serif !important;
-  letter-spacing: .01em;
-  cursor: pointer;
-}
-.beam-gen-error-btn:hover { background: rgba(255, 255, 255, 0.08) !important; }
+/* Failure actions use the settings outline pill (Открыть / Управление), not a solid teal fill. */
+.beam-gen-error-btn,
 .beam-gen-error-btn.is-primary {
-  background: linear-gradient(135deg, #2dd4bf, #00B3BC 55%, #0f766e) !important;
-  border-color: transparent !important;
-  color: #042f2e !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  border: .5px solid var(--dsw-alias-border-l3, rgba(255, 255, 255, 0.12)) !important;
+  border-radius: 999px !important;
+  min-height: 36px !important;
+  height: 36px !important;
+  padding: 0 14px !important;
+  background: transparent !important;
+  background-image: none !important;
+  color: var(--dsw-alias-label-primary, #eaf5f3) !important;
+  font: 500 14px/22px "Segoe UI", system-ui, sans-serif !important;
+  letter-spacing: normal;
+  cursor: pointer;
+  filter: none !important;
 }
-.beam-gen-error-btn.is-primary:hover { filter: brightness(1.07); }
+.beam-gen-error-btn:hover,
+.beam-gen-error-btn.is-primary:hover {
+  background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.05)) !important;
+  background-image: none !important;
+  filter: none !important;
+}
 .beam-gen-error-btn:focus-visible { outline: 2px solid rgba(45, 212, 191, 0.7); outline-offset: 2px; }
 [data-beam-gen-error] .beam-gen-error-actions { margin-top: 8px; }
 
@@ -4858,26 +5004,27 @@ body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-beam-assistix-prof
 }
 
 /* ===== beam-0129-continue-chip ===== */
-/* Copied 1:1 from #beam-top-update (patch-0124-quiet-update). */
+/* Outline pill, same chrome as settings «Открыть» / «Управление». Play icon kept. */
 .beam-gen-error-btn.beam-continue-btn,
 button[data-beam-continue-btn="1"],
 [data-beam-auto-resume-cancel] {
   display: inline-flex !important;
   align-items: center !important;
   gap: 6px !important;
-  height: 24px !important;
-  min-height: 24px !important;
-  min-width: 0 !important;
-  padding: 0 9px 0 7px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  min-width: 58px !important;
+  padding: 0 14px !important;
   border-radius: 999px !important;
-  border: .5px solid rgba(0, 179, 188, 0.45) !important;
-  background: rgba(0, 179, 188, 0.14) !important;
-  color: #b7f3ef !important;
-  font: 600 11px/1 "Segoe UI", system-ui, sans-serif !important;
-  letter-spacing: .01em !important;
+  border: .5px solid var(--dsw-alias-border-l3, rgba(255, 255, 255, 0.12)) !important;
+  background: transparent !important;
+  background-image: none !important;
+  color: var(--dsw-alias-label-primary, #eaf5f3) !important;
+  font: 500 14px/22px "Segoe UI", system-ui, sans-serif !important;
+  letter-spacing: normal !important;
   cursor: pointer !important;
   white-space: nowrap !important;
-  max-width: 148px !important;
+  max-width: none !important;
   box-shadow: none !important;
   text-decoration: none !important;
   filter: none !important;
@@ -4896,9 +5043,10 @@ button[data-beam-continue-btn="1"]::before {
 .beam-gen-error-btn.beam-continue-btn:hover,
 button[data-beam-continue-btn="1"]:hover,
 [data-beam-auto-resume-cancel]:hover {
-  background: rgba(0, 179, 188, 0.24) !important;
-  border-color: rgba(0, 179, 188, 0.7) !important;
-  color: #e7fffc !important;
+  background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.05)) !important;
+  background-image: none !important;
+  border-color: var(--dsw-alias-border-l3, rgba(255, 255, 255, 0.12)) !important;
+  color: var(--dsw-alias-label-primary, #eaf5f3) !important;
   filter: none !important;
 }
 .beam-gen-error-btn.beam-continue-btn:disabled,
@@ -4915,16 +5063,458 @@ button[data-beam-continue-btn="1"]:focus-visible,
 body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn.beam-continue-btn,
 body:not([data-ds-dark-theme]):not([data-theme="dark"]) button[data-beam-continue-btn="1"],
 body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-beam-auto-resume-cancel] {
-  color: #0b6f73 !important;
-  background: rgba(0, 179, 188, 0.12) !important;
-  border-color: rgba(0, 140, 150, 0.35) !important;
+  color: var(--dsw-alias-label-primary, #0a2422) !important;
+  background: transparent !important;
+  background-image: none !important;
+  border-color: var(--dsw-alias-border-l3, rgba(10, 36, 34, 0.16)) !important;
 }
 body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn.beam-continue-btn:hover,
 body:not([data-ds-dark-theme]):not([data-theme="dark"]) button[data-beam-continue-btn="1"]:hover,
 body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-beam-auto-resume-cancel]:hover {
-  background: rgba(0, 179, 188, 0.2) !important;
-  color: #084f52 !important;
+  background: var(--dsw-alias-interactive-bg-hover, rgba(10, 36, 34, 0.05)) !important;
+  background-image: none !important;
+  color: var(--dsw-alias-label-primary, #0a2422) !important;
 }
+
+/* ===== beam-outline-error-actions =====
+   Failure actions (Continue / Продолжить, Sign in again / Войти снова,
+   Open Limits / Открыть лимиты, retry, auto-resume cancel) use the same
+   outline control as settings «Открыть» / «Управление»
+   (linkButton: transparent fill, .5px border, label color, 36px,
+   radius var(--dsw-radius-md), 16px icon).
+   Click handlers are unchanged.
+   ===== */
+.beam-gen-error-btn,
+.beam-gen-error-btn.is-primary,
+.beam-gen-error-btn.beam-continue-btn,
+button[data-beam-continue-btn="1"],
+[data-beam-auto-resume-cancel],
+#beam-quota-softblock .beam-gen-error-btn,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn.is-primary,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn:not(.is-primary),
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn.beam-continue-btn,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) button[data-beam-continue-btn="1"],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-beam-auto-resume-cancel],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-quota-softblock .beam-gen-error-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  box-sizing: border-box !important;
+  flex: none !important;
+  width: auto !important;
+  max-width: none !important;
+  min-width: 58px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 14px !important;
+  border: 0.5px solid var(--dsw-alias-border-l3, rgba(255, 255, 255, 0.12)) !important;
+  border-radius: var(--dsw-radius-md, 16px) !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  color: var(--dsw-alias-label-primary, #eaf5f3) !important;
+  box-shadow: none !important;
+  filter: none !important;
+  text-decoration: none !important;
+  font-family: inherit !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  font-style: normal !important;
+  line-height: 22px !important;
+  letter-spacing: normal !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+}
+.beam-gen-error-btn:hover,
+.beam-gen-error-btn.is-primary:hover,
+.beam-gen-error-btn.beam-continue-btn:hover,
+button[data-beam-continue-btn="1"]:hover,
+[data-beam-auto-resume-cancel]:hover,
+#beam-quota-softblock .beam-gen-error-btn:hover,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn:hover,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn.is-primary:hover,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn:not(.is-primary):hover,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn.beam-continue-btn:hover,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) button[data-beam-continue-btn="1"]:hover,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-beam-auto-resume-cancel]:hover,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-quota-softblock .beam-gen-error-btn:hover {
+  background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.05)) !important;
+  background-color: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.05)) !important;
+  background-image: none !important;
+  border-color: var(--dsw-alias-border-l3, rgba(255, 255, 255, 0.12)) !important;
+  color: var(--dsw-alias-label-primary, #eaf5f3) !important;
+  filter: none !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn.is-primary,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn:not(.is-primary),
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) .beam-gen-error-btn.beam-continue-btn,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) button[data-beam-continue-btn="1"],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-beam-auto-resume-cancel],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-quota-softblock .beam-gen-error-btn {
+  color: var(--dsw-alias-label-primary, #102420) !important;
+  border-color: var(--dsw-alias-border-l3, rgba(10, 36, 34, 0.22)) !important;
+}
+.beam-gen-error-btn.beam-continue-btn::before,
+button[data-beam-continue-btn="1"]::before,
+[data-beam-gen-error="AUTH"] .beam-gen-error-btn:not(.beam-continue-btn):not([data-beam-continue-btn])::before,
+[data-beam-gen-error="ACCOUNT_SIGN_IN_REQUIRED"] .beam-gen-error-btn:not(.beam-continue-btn):not([data-beam-continue-btn])::before,
+[data-beam-gen-error="ACCOUNT_SIGNED_OUT"] .beam-gen-error-btn:not(.beam-continue-btn):not([data-beam-continue-btn])::before,
+[data-beam-gen-error="QUOTA"] .beam-gen-error-btn:not(.beam-continue-btn):not([data-beam-continue-btn])::before,
+[data-beam-gen-error="ACCOUNT_QUOTA"] .beam-gen-error-btn:not(.beam-continue-btn):not([data-beam-continue-btn])::before,
+.beam-gen-error-btn[data-act="limits"]::before,
+#beam-quota-softblock .beam-gen-error-btn:not(.beam-continue-btn):not([data-beam-continue-btn])::before {
+  content: "" !important;
+  width: 16px !important;
+  height: 16px !important;
+  flex: none !important;
+  display: block !important;
+  background-color: currentColor !important;
+  background-image: none !important;
+  -webkit-mask-position: center !important;
+  -webkit-mask-repeat: no-repeat !important;
+  -webkit-mask-size: contain !important;
+  mask-position: center !important;
+  mask-repeat: no-repeat !important;
+  mask-size: contain !important;
+}
+[data-beam-gen-error="AUTH"] .beam-gen-error-btn:not(.beam-continue-btn):not([data-beam-continue-btn])::before,
+[data-beam-gen-error="ACCOUNT_SIGN_IN_REQUIRED"] .beam-gen-error-btn:not(.beam-continue-btn):not([data-beam-continue-btn])::before,
+[data-beam-gen-error="ACCOUNT_SIGNED_OUT"] .beam-gen-error-btn:not(.beam-continue-btn):not([data-beam-continue-btn])::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M12%2015L15%2012M15%2012L12%209M15%2012H5%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-opacity%3D%220.4%22%2F%3E%3Cpath%20d%3D%22M8%207C8%204.79086%209.79086%203%2012%203H15C17.20914%203%2019%204.79086%2019%207V17C19%2019.20914%2017.20914%2021%2015%2021H12C9.79086%2021%208%2019.20914%208%2017%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") !important;
+  mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M12%2015L15%2012M15%2012L12%209M15%2012H5%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-opacity%3D%220.4%22%2F%3E%3Cpath%20d%3D%22M8%207C8%204.79086%209.79086%203%2012%203H15C17.20914%203%2019%204.79086%2019%207V17C19%2019.20914%2017.20914%2021%2015%2021H12C9.79086%2021%208%2019.20914%208%2017%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") !important;
+}
+[data-beam-gen-error="QUOTA"] .beam-gen-error-btn:not(.beam-continue-btn):not([data-beam-continue-btn])::before,
+[data-beam-gen-error="ACCOUNT_QUOTA"] .beam-gen-error-btn:not(.beam-continue-btn):not([data-beam-continue-btn])::before,
+.beam-gen-error-btn[data-act="limits"]::before,
+#beam-quota-softblock .beam-gen-error-btn:not(.beam-continue-btn):not([data-beam-continue-btn])::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M3%2012C3%2016.97056%207.02944%2021%2012%2021C16.97056%2021%2021%2016.97056%2021%2012C21%207.02944%2016.97056%203%2012%203C7.02944%203%203%207.02944%203%2012ZM8%2012C8%2014.20914%209.79086%2016%2012%2016C14.20914%2016%2016%2014.20914%2016%2012C16%209.79086%2014.20914%208%2012%208C9.79086%208%208%209.79086%208%2012ZM12%203V8M16%2012H21%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") !important;
+  mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M3%2012C3%2016.97056%207.02944%2021%2012%2021C16.97056%2021%2021%2016.97056%2021%2012C21%207.02944%2016.97056%203%2012%203C7.02944%203%203%207.02944%203%2012ZM8%2012C8%2014.20914%209.79086%2016%2012%2016C14.20914%2016%2016%2014.20914%2016%2012C16%209.79086%2014.20914%208%2012%208C9.79086%208%208%209.79086%208%2012ZM12%203V8M16%2012H21%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") !important;
+}
+.beam-gen-error-btn.beam-continue-btn::before,
+button[data-beam-continue-btn="1"]::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22black%22%20d%3D%22M19.543%209.428C20.447%209.97%2021%2010.946%2021%2012C21%2013.054%2020.447%2014.03%2019.543%2014.572L9.543%2020.572C8.617%2021.129%207.462%2021.143%206.522%2020.611C5.581%2020.078%205%2019.081%205%2018V6C5%204.919%205.581%203.922%206.522%203.389C7.462%202.857%208.617%202.871%209.543%203.428Z%22%2F%3E%3C%2Fsvg%3E") !important;
+  mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22black%22%20d%3D%22M19.543%209.428C20.447%209.97%2021%2010.946%2021%2012C21%2013.054%2020.447%2014.03%2019.543%2014.572L9.543%2020.572C8.617%2021.129%207.462%2021.143%206.522%2020.611C5.581%2020.078%205%2019.081%205%2018V6C5%204.919%205.581%203.922%206.522%203.389C7.462%202.857%208.617%202.871%209.543%203.428Z%22%2F%3E%3C%2Fsvg%3E") !important;
+}
+.beam-gen-error-btn:disabled,
+.beam-gen-error-btn.is-primary:disabled,
+.beam-gen-error-btn.beam-continue-btn:disabled,
+button[data-beam-continue-btn="1"]:disabled,
+[data-beam-auto-resume-cancel]:disabled {
+  opacity: 0.75 !important;
+  pointer-events: none !important;
+}
+.beam-gen-error-btn:focus-visible,
+.beam-gen-error-btn.is-primary:focus-visible,
+.beam-gen-error-btn.beam-continue-btn:focus-visible,
+button[data-beam-continue-btn="1"]:focus-visible,
+[data-beam-auto-resume-cancel]:focus-visible {
+  outline: 2px solid var(--dsw-focus-ring-color, rgba(255, 255, 255, 0.45)) !important;
+  outline-offset: 2px !important;
+}
+/* ===== /beam-outline-error-actions ===== */
+
+/* ===== BEAM backup nav coolicon (box-export) ===== */
+[role="dialog"] [class*="navList"] button:nth-child(5) svg,
+[class*="navList"] button[data-beam-icon="backup"] svg,
+[class*="navList"] button[data-beam-icon="box-export"] svg {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  min-height: 16px !important;
+  color: inherit !important;
+  background-color: currentColor !important;
+  opacity: 1 !important;
+  overflow: hidden !important;
+  -webkit-mask: url("./beam-icons/bold/box-export.png") center / contain no-repeat !important;
+  mask: url("./beam-icons/bold/box-export.png") center / contain no-repeat !important;
+}
+[role="dialog"] [class*="navList"] button:nth-child(5) svg *,
+[class*="navList"] button[data-beam-icon="backup"] svg *,
+[class*="navList"] button[data-beam-icon="box-export"] svg * {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  fill: transparent !important;
+  stroke: transparent !important;
+}
+/* ===== beam-stadium-composer-v2 =====
+   Stadium shell + thin outlines + circular left controls + ONE model pill + circular send.
+   IMPORTANT: pill/outline styles apply ONLY to button hosts — never to nested
+   triggerIcon / triggerLabel / chevron / root wrappers (those caused ghost stacks). */
+[class*="composerSeat"] [class*="_card_"],
+[class*="composerStack"] [class*="_card_"],
+[class*="GRgSLq_card"],
+[data-composer-card] {
+  border-radius: 36px !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.04),
+    0 12px 32px rgba(0, 0, 0, 0.28) !important;
+  overflow: hidden !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [class*="composerSeat"] [class*="_card_"],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [class*="composerStack"] [class*="_card_"],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [class*="GRgSLq_card"],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-composer-card] {
+  border-color: rgba(10, 36, 34, 0.14) !important;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.85),
+    0 10px 28px rgba(10, 36, 34, 0.08) !important;
+}
+
+[class*="GRgSLq_row"],
+[data-composer-card] [class*="_row_"] {
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 4px 10px 10px !important;
+}
+[class*="GRgSLq_tools"],
+[class*="GRgSLq_modes"],
+[class*="GRgSLq_trailing"],
+[class*="GRgSLq_standardControls"],
+[class*="9r0rkG_root"] {
+  align-items: center !important;
+  gap: 8px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+/* Left circular outlined: + (button only) */
+button.GRgSLq_add,
+button[class*="GRgSLq_add"],
+[data-composer-card] button[aria-label*="Add files" i],
+[data-composer-card] button[aria-label*="Прикреп" i] {
+  box-sizing: border-box !important;
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  background: transparent !important;
+  background-image: none !important;
+  color: var(--beam-ink, #f2faf8) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 auto !important;
+  box-shadow: none !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) button.GRgSLq_add,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) button[class*="GRgSLq_add"],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-composer-card] button[aria-label*="Add files" i] {
+  border-color: rgba(10, 36, 34, 0.22) !important;
+  color: var(--beam-light-ink, #16302d) !important;
+  background: transparent !important;
+}
+button.GRgSLq_add:hover,
+button[class*="GRgSLq_add"]:hover {
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+
+/* Left circular outlined: access (BUTTON host only) */
+button[class*="86kJGG_trigger"],
+[data-composer-card] button[aria-label*="Access" i],
+[data-composer-card] button[aria-label*="Доступ" i] {
+  box-sizing: border-box !important;
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  max-width: 32px !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  background: transparent !important;
+  background-image: none !important;
+  color: var(--beam-ink, #f2faf8) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  flex: 0 0 auto !important;
+  box-shadow: none !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) button[class*="86kJGG_trigger"],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-composer-card] button[aria-label*="Access" i],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-composer-card] button[aria-label*="Доступ" i] {
+  border-color: rgba(10, 36, 34, 0.22) !important;
+  color: var(--beam-light-ink, #16302d) !important;
+}
+button[class*="86kJGG_trigger"] [class*="triggerLabel"],
+button[class*="86kJGG_trigger"] [class*="chevron"],
+[class*="86kJGG_triggerLabel"],
+[class*="86kJGG_chevron"] {
+  display: none !important;
+}
+button[class*="86kJGG_trigger"] [class*="triggerIcon"],
+[class*="86kJGG_triggerIcon"] {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 !important;
+  width: 16px !important;
+  height: 16px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+/* Model control = ONE bordered pill on the BUTTON only */
+button[class*="9r0rkG_trigger"],
+[data-composer-card] button[aria-label*="Model" i],
+[data-composer-card] button[aria-label*="модел" i],
+[data-composer-card] button[aria-label*="Модел" i] {
+  box-sizing: border-box !important;
+  min-height: 32px !important;
+  height: 32px !important;
+  padding: 0 12px !important;
+  gap: 6px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.20) !important;
+  background: transparent !important;
+  background-image: none !important;
+  color: var(--beam-ink, #f2faf8) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  max-width: min(280px, 46vw) !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) button[class*="9r0rkG_trigger"],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-composer-card] button[aria-label*="Model" i],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-composer-card] button[aria-label*="модел" i],
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) [data-composer-card] button[aria-label*="Модел" i] {
+  border-color: rgba(10, 36, 34, 0.20) !important;
+  color: var(--beam-light-ink, #16302d) !important;
+}
+
+/* Strip pill chrome from nested model wrappers/children — kills ghost stacks */
+[class*="9r0rkG_root"],
+[class*="9r0rkG_triggerIcon"],
+[class*="9r0rkG_triggerLabel"],
+[class*="9r0rkG_chevron"],
+button[class*="9r0rkG_trigger"] > *,
+[data-composer-card] button[aria-label*="Model" i] > *,
+[data-composer-card] button[aria-label*="модел" i] > *,
+[data-composer-card] button[aria-label*="Модел" i] > * {
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  background-image: none !important;
+  border-radius: 0 !important;
+}
+[class*="9r0rkG_root"] {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  width: auto !important;
+  max-width: none !important;
+}
+[class*="9r0rkG_triggerLabel"],
+button[class*="9r0rkG_trigger"] [class*="triggerLabel"] {
+  display: inline-flex !important;
+  align-items: center !important;
+  max-width: 200px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  font-size: 13px !important;
+  line-height: 18px !important;
+  font-weight: 500 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+}
+[class*="9r0rkG_triggerIcon"],
+[class*="9r0rkG_chevron"] {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  flex: 0 0 auto !important;
+}
+
+/* Mic: circular thin outline (Beam speech button) */
+#beam-speech-mic,
+button[data-beam-speech-mic="1"],
+button.beam-speech-mic {
+  box-sizing: border-box !important;
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  margin: 0 2px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  background: transparent !important;
+  color: inherit !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 auto !important;
+}
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) #beam-speech-mic,
+body:not([data-ds-dark-theme]):not([data-theme="dark"]) button[data-beam-speech-mic="1"] {
+  border-color: rgba(10, 36, 34, 0.22) !important;
+}
+#beam-speech-mic[aria-pressed="true"],
+button[data-beam-speech-mic="1"][aria-pressed="true"] {
+  background: rgba(0, 179, 188, 0.18) !important;
+  border-color: rgba(45, 212, 191, 0.55) !important;
+  color: #2dd4bf !important;
+}
+
+/* Send: solid circular (button only) */
+button.GRgSLq_primary,
+button[class*="GRgSLq_primary"],
+[data-composer-card] button[aria-label*="Send" i],
+[data-composer-card] button[aria-label*="Отправ" i] {
+  box-sizing: border-box !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  border: 0 !important;
+  background: var(--beam, #00B3BC) !important;
+  background-image: none !important;
+  color: #042f2e !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 auto !important;
+  box-shadow: none !important;
+}
+button.GRgSLq_primary:hover,
+button[class*="GRgSLq_primary"]:hover,
+[data-composer-card] button[aria-label*="Send" i]:hover,
+[data-composer-card] button[aria-label*="Отправ" i]:hover {
+  filter: brightness(1.06);
+}
+button.GRgSLq_primary:disabled,
+button[class*="GRgSLq_primary"]:disabled,
+[data-composer-card] button[aria-label*="Send" i]:disabled {
+  opacity: 0.45 !important;
+}
+/* ===== /beam-stadium-composer-v2 ===== */
 
 /* ===== BEAM settings profile simple ===== */
 [data-beam-assistix-profile] .beam-profile-section {
